@@ -31,17 +31,25 @@ class SupabaseRepository {
   Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
     final island = await getOrCreateDefaultIsland(targetLanguage);
     
-    // Only fetch sentences where next_review_date is in the past or null, ordered randomly.
-    // We'll limit to 30 for a session.
+    // Fetch sentences where next_review_date is in the past OR null
     final data = await _client.from('sentences')
         .select()
         .eq('island_id', island.id)
-        .lte('next_review_date', DateTime.now().toIso8601String())
+        .or('next_review_date.lte.${DateTime.now().toIso8601String()},next_review_date.is.null')
         .limit(30);
     
     final List<Sentence> sentences = (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
     sentences.shuffle();
     return sentences;
+  }
+
+  Future<List<Sentence>> getAllSentences(String targetLanguage) async {
+    final island = await getOrCreateDefaultIsland(targetLanguage);
+    final data = await _client.from('sentences')
+        .select()
+        .eq('island_id', island.id)
+        .order('created_at', ascending: false);
+    return (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
   }
 
   // Applies SM-2 Spaced Repetition Algorithm and logs daily progress
@@ -50,7 +58,7 @@ class SupabaseRepository {
     
     // 1. Update Daily Goal & Streak
     final user = _client.auth.currentUser;
-    final profile = await _client.from('user_profiles').select().eq('id', user!.id).single();
+    final profile = await _client.from('users').select().eq('id', user!.id).single();
     
     final lastStudy = profile['last_study_date'] != null ? DateTime.parse(profile['last_study_date']) : null;
     final today = DateTime.now();
@@ -71,7 +79,7 @@ class SupabaseRepository {
       reviewedToday += 1; // Increment for today
     }
 
-    await _client.from('user_profiles').update({
+    await _client.from('users').update({
       'streak_count': streak,
       'last_study_date': today.toIso8601String(),
       'cards_reviewed_today': reviewedToday,
@@ -171,22 +179,5 @@ class SupabaseRepository {
     await _client.from('sentences').delete().eq('id', sentenceId);
   }
 
-  Future<List<Sentence>> getSentencesForReview(String langCode) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
 
-    final res = await _client.from('sentences').select('''
-      *,
-      language_islands!inner(user_id, target_language)
-    ''')
-    .eq('language_islands.user_id', userId)
-    .eq('language_islands.target_language', langCode);
-
-    final sentences = (res as List).map((json) => Sentence.fromJson(json)).toList();
-    
-    // Randomize Cue Cards
-    sentences.shuffle();
-    
-    return sentences;
-  }
 }

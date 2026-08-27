@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:record/record.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'repositories/repository.dart';
 import 'models/models.dart';
@@ -223,52 +226,60 @@ class _AppShellState extends State<AppShell> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text('Lexicor', style: GoogleFonts.notoSans(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: DropdownButton<String>(
-              value: _currentLanguage,
-              dropdownColor: const Color(0xFF18181B),
-              style: GoogleFonts.notoSans(color: const Color(0xFF00F0FF), fontWeight: FontWeight.w600, fontSize: 16),
-              underline: const SizedBox(),
-              icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF00F0FF)),
-              onChanged: _onLanguageChanged,
-              items: const [
-                DropdownMenuItem(value: 'ar', child: Text('🇸🇦 Arabic')),
-                DropdownMenuItem(value: 'fr', child: Text('🇫🇷 French')),
-                DropdownMenuItem(value: 'de', child: Text('🇩🇪 German')),
-                DropdownMenuItem(value: 'id', child: Text('🇮🇩 Indonesian')),
-                DropdownMenuItem(value: 'it', child: Text('🇮🇹 Italian')),
-                DropdownMenuItem(value: 'ja', child: Text('🇯🇵 Japanese')),
-                DropdownMenuItem(value: 'zh', child: Text('🇨🇳 Mandarin')),
-                DropdownMenuItem(value: 'pt', child: Text('🇵🇹 Portuguese')),
-                DropdownMenuItem(value: 'ru', child: Text('🇷🇺 Russian')),
-                DropdownMenuItem(value: 'es', child: Text('🇪🇸 Spanish')),
-                DropdownMenuItem(value: 'th', child: Text('🇹🇭 Thai')),
+      backgroundColor: Colors.black, // Root background
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Scaffold(
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              title: Text('Lexicor', style: GoogleFonts.notoSans(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: DropdownButton<String>(
+                    value: _currentLanguage,
+                    dropdownColor: const Color(0xFF18181B),
+                    style: GoogleFonts.notoSans(color: const Color(0xFF00F0FF), fontWeight: FontWeight.w600, fontSize: 16),
+                    underline: const SizedBox(),
+                    icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF00F0FF)),
+                    onChanged: _onLanguageChanged,
+                    items: const [
+                      DropdownMenuItem(value: 'ar', child: Text('🇸🇦 Arabic')),
+                      DropdownMenuItem(value: 'fr', child: Text('🇫🇷 French')),
+                      DropdownMenuItem(value: 'de', child: Text('🇩🇪 German')),
+                      DropdownMenuItem(value: 'id', child: Text('🇮🇩 Indonesian')),
+                      DropdownMenuItem(value: 'it', child: Text('🇮🇹 Italian')),
+                      DropdownMenuItem(value: 'ja', child: Text('🇯🇵 Japanese')),
+                      DropdownMenuItem(value: 'zh', child: Text('🇨🇳 Mandarin')),
+                      DropdownMenuItem(value: 'pt', child: Text('🇵🇹 Portuguese')),
+                      DropdownMenuItem(value: 'ru', child: Text('🇷🇺 Russian')),
+                      DropdownMenuItem(value: 'es', child: Text('🇪🇸 Spanish')),
+                      DropdownMenuItem(value: 'th', child: Text('🇹🇭 Thai')),
+                    ],
+                  ),
+                )
               ],
             ),
-          )
-        ],
-      ),
-      body: screens[_currentIndex],
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.only(bottom: 24, top: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF09090B).withOpacity(0.9),
-          border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05))),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildNavItem(0, Icons.grid_view_rounded, 'Home'),
-            _buildNavItem(1, Icons.style_rounded, 'Learn'),
-            _buildNavItem(2, Icons.library_books_rounded, 'Library'),
-            _buildNavItem(3, Icons.person_rounded, 'Profile'),
-          ],
+            body: screens[_currentIndex],
+            bottomNavigationBar: Container(
+              padding: const EdgeInsets.only(bottom: 24, top: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF09090B).withOpacity(0.9),
+                border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildNavItem(0, Icons.grid_view_rounded, 'Home'),
+                  _buildNavItem(1, Icons.style_rounded, 'Learn'),
+                  _buildNavItem(2, Icons.library_books_rounded, 'Library'),
+                  _buildNavItem(3, Icons.person_rounded, 'Profile'),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -357,72 +368,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final double progress = (_cardsReviewedToday / _dailyGoal).clamp(0.0, 1.0);
     
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Overview', style: Theme.of(context).textTheme.displayLarge),
-            const SizedBox(height: 32),
-            Center(
-              child: SizedBox(
-                height: 200, width: 200,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: progress,
-                      strokeWidth: 16,
-                      backgroundColor: const Color(0xFF18181B),
-                      valueColor: AlwaysStoppedAnimation<Color>(progress >= 1.0 ? const Color(0xFF00F0FF) : const Color(0xFF8A2BE2)),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('$_cardsReviewedToday / $_dailyGoal', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 32)),
-                        const SizedBox(height: 4),
-                        const Text('Daily Goal', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 16)),
-                      ],
-                    )
-                  ],
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Overview', style: Theme.of(context).textTheme.displayLarge),
+              const SizedBox(height: 32),
+              Center(
+                child: SizedBox(
+                  height: 200, width: 200,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 16,
+                        backgroundColor: const Color(0xFF18181B),
+                        valueColor: AlwaysStoppedAnimation<Color>(progress >= 1.0 ? const Color(0xFF00F0FF) : const Color(0xFF8A2BE2)),
+                      ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('$_cardsReviewedToday / $_dailyGoal', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 32)),
+                          const SizedBox(height: 4),
+                          const Text('Daily Goal', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 16)),
+                        ],
+                      )
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 48),
-            Row(
-              children: [
-                Expanded(
-                  child: PremiumCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF3B30), size: 32),
-                        const SizedBox(height: 16),
-                        Text('$_streak', style: Theme.of(context).textTheme.displayLarge),
-                        const SizedBox(height: 4),
-                        const Text('Day Streak', style: TextStyle(color: Color(0xFFA1A1AA))),
-                      ],
+              const SizedBox(height: 48),
+              Row(
+                children: [
+                  Expanded(
+                    child: PremiumCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF3B30), size: 32),
+                          const SizedBox(height: 16),
+                          Text('$_streak', style: Theme.of(context).textTheme.displayLarge),
+                          const SizedBox(height: 4),
+                          const Text('Day Streak', style: TextStyle(color: Color(0xFFA1A1AA))),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: PremiumCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.style_rounded, color: Color(0xFF00F0FF), size: 32),
-                        const SizedBox(height: 16),
-                        Text('$_totalCards', style: Theme.of(context).textTheme.displayLarge),
-                        const SizedBox(height: 4),
-                        const Text('To Review', style: TextStyle(color: Color(0xFFA1A1AA))),
-                      ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: PremiumCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.style_rounded, color: Color(0xFF00F0FF), size: 32),
+                          const SizedBox(height: 16),
+                          Text('$_totalCards', style: Theme.of(context).textTheme.displayLarge),
+                          const SizedBox(height: 4),
+                          const Text('To Review', style: TextStyle(color: Color(0xFFA1A1AA))),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -440,13 +453,46 @@ class ManagerScreen extends StatefulWidget {
 class _ManagerScreenState extends State<ManagerScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
   final TextEditingController _inputController = TextEditingController();
+  final TextEditingController _youtubeController = TextEditingController();
+  final stt.SpeechToText _speechToText = stt.SpeechToText();
   List<Sentence> _sentences = [];
   bool _isLoading = false;
+  bool _isListening = false;
+  bool _isImporting = false;
 
   @override
   void initState() {
     super.initState();
     _loadSentences();
+    _initSpeech();
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _youtubeController.dispose();
+    super.dispose();
+  }
+
+  void _initSpeech() async {
+    await _speechToText.initialize();
+    setState(() {});
+  }
+
+  void _startListening() async {
+    await _speechToText.listen(onResult: _onSpeechResult);
+    setState(() => _isListening = true);
+  }
+
+  void _stopListening() async {
+    await _speechToText.stop();
+    setState(() => _isListening = false);
+  }
+
+  void _onSpeechResult(result) {
+    setState(() {
+      _inputController.text = result.recognizedWords;
+    });
   }
 
   @override
@@ -458,7 +504,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
   }
 
   Future<void> _loadSentences() async {
-    final sentences = await _repo.getSentencesForReview(widget.currentLanguage);
+    final sentences = await _repo.getAllSentences(widget.currentLanguage);
     setState(() => _sentences = sentences);
   }
 
@@ -494,6 +540,45 @@ class _ManagerScreenState extends State<ManagerScreen> {
     }
   }
 
+  Future<void> _importYouTube() async {
+    final url = _youtubeController.text.trim();
+    if (url.isEmpty) return;
+    
+    setState(() => _isImporting = true);
+    try {
+      final res = await Supabase.instance.client.functions.invoke('youtube_import', body: {'url': url, 'targetLang': widget.currentLanguage});
+      final List<dynamic> vocab = res.data['vocabulary'] ?? [];
+      
+      if (vocab.isNotEmpty) {
+        final island = await _repo.getOrCreateDefaultIsland(widget.currentLanguage);
+        for (var word in vocab) {
+          try {
+            await _repo.addSentence(island.id, word['original'], word['translated'], '');
+          } catch (e) {
+            debugPrint("Error importing youtube word: $e");
+          }
+        }
+        _youtubeController.clear();
+        await _loadSentences();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Imported ${vocab.length} sentences from YouTube!', style: const TextStyle(color: Colors.white)),
+            backgroundColor: const Color(0xFF00F0FF),
+          ));
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Failed to extract transcript: $e', style: const TextStyle(color: Colors.white)),
+          backgroundColor: Colors.red[900],
+        ));
+      }
+    } finally {
+      setState(() => _isImporting = false);
+    }
+  }
+
   Future<void> _deleteSentence(String id) async {
     await _repo.deleteSentence(id);
     await _loadSentences();
@@ -521,11 +606,18 @@ class _ManagerScreenState extends State<ManagerScreen> {
                     child: TextField(
                       controller: _inputController,
                       style: const TextStyle(color: Colors.white, fontSize: 16),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Store new sentence...',
-                        hintStyle: TextStyle(color: Color(0xFF52525B)),
+                        hintStyle: const TextStyle(color: Color(0xFF52525B)),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.all(20)
+                        contentPadding: const EdgeInsets.all(20),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _isListening ? Icons.mic : Icons.mic_none,
+                            color: _isListening ? const Color(0xFF00F0FF) : const Color(0xFF52525B),
+                          ),
+                          onPressed: _isListening ? _stopListening : _startListening,
+                        ),
                       ),
                     ),
                   ),
@@ -547,12 +639,53 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 )
               ],
             ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF18181B),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withOpacity(0.05)),
+                    ),
+                    child: TextField(
+                      controller: _youtubeController,
+                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      decoration: const InputDecoration(
+                        hintText: 'Paste YouTube URL to extract vocab...',
+                        hintStyle: TextStyle(color: Color(0xFF52525B)),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.all(20),
+                        prefixIcon: Icon(Icons.youtube_searched_for, color: Color(0xFFFF0000)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                GestureDetector(
+                  onTap: _isImporting ? null : _importYouTube,
+                  child: Container(
+                    height: 60, width: 60,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFFF0000), Color(0xFFCC0000)]),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [BoxShadow(color: const Color(0xFFFF0000).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 4))]
+                    ),
+                    child: _isImporting 
+                      ? const Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
+                      : const Icon(Icons.download_rounded, color: Colors.white, size: 32),
+                  ),
+                )
+              ],
+            ),
             const SizedBox(height: 32),
             Expanded(
               child: ListView.builder(
                 itemCount: _sentences.length,
                 itemBuilder: (context, index) {
                   final s = _sentences[index];
+                  final isNew = s.repetitions == 0;
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
@@ -562,7 +695,22 @@ class _ManagerScreenState extends State<ManagerScreen> {
                     ),
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      title: Text(s.originalText, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(s.originalText, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+                          ),
+                          if (isNew)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00F0FF).withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text('NEW', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 10, fontWeight: FontWeight.bold)),
+                            ),
+                        ],
+                      ),
                       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.translatedText, style: const TextStyle(color: Color(0xFFA1A1AA)))),
                       trailing: IconButton(
                         icon: const Icon(Icons.remove_circle_outline_rounded, color: Color(0xFF52525B)),
@@ -587,48 +735,79 @@ class ReviewScreen extends StatefulWidget {
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
-
 class _ReviewScreenState extends State<ReviewScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
+  final AudioPlayer _shadowPlayer = AudioPlayer();
+  late final AudioRecorder _audioRecorder;
   final FlutterTts _flutterTts = FlutterTts();
-  List<Sentence> _sentences = [];
-  bool _isLoading = true;
-  bool _showAnswer = false;
-  int _currentIndex = 0;
   
   bool _isPlaying = false;
   bool _isLooping = false;
+  bool _isRecording = false;
+  String? _recordedFilePath;
+
+  bool _showAnswer = false;
+  List<Sentence> _sentences = [];
+  int _currentIndex = 0;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _initTts();
-    _loadSentences();
-  }
-
-  void _initTts() {
+    _audioRecorder = AudioRecorder();
+    
     _flutterTts.setCompletionHandler(() {
       if (mounted) {
-        if (_isLooping && _showAnswer) {
+        setState(() => _isPlaying = false);
+        if (_isLooping) {
           _speakCurrent();
-        } else {
-          setState(() => _isPlaying = false);
         }
       }
     });
+
+    _loadSentences();
+  }
+
+  @override
+  void dispose() {
+    _flutterTts.stop();
+    _shadowPlayer.dispose();
+    _audioRecorder.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startRecording() async {
+    if (await _audioRecorder.hasPermission()) {
+      setState(() => _isRecording = true);
+      // Generate a temporary file path
+      final path = 'shadow_record_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _audioRecorder.start(const RecordConfig(), path: path);
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    final path = await _audioRecorder.stop();
+    setState(() {
+      _isRecording = false;
+      _recordedFilePath = path;
+    });
+    if (path != null) {
+      await _shadowPlayer.setFilePath(path);
+      await _shadowPlayer.play();
+    }
   }
 
   Future<void> _speakCurrent() async {
     if (_sentences.isEmpty) return;
     final text = _sentences[_currentIndex].translatedText;
     
-    // Map short codes to BCP 47 tags commonly supported by TTS engines
+    // Map short codes to Google Translate TTS supported tags
     final Map<String, String> languageMap = {
       'es': 'es-ES',
       'fr': 'fr-FR',
       'de': 'de-DE',
       'it': 'it-IT',
-      'pt': 'pt-BR',
+      'pt': 'pt-PT',
       'ru': 'ru-RU',
       'zh': 'zh-CN',
       'ja': 'ja-JP',
@@ -638,11 +817,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     };
     
     final ttsLang = languageMap[widget.currentLanguage] ?? 'en-US';
-    await _flutterTts.setLanguage(ttsLang);
-    await _flutterTts.setSpeechRate(0.8); // Slightly slower for language learning
     
-    setState(() => _isPlaying = true);
-    await _flutterTts.speak(text);
+    try {
+      await _flutterTts.setLanguage(ttsLang);
+      setState(() => _isPlaying = true);
+      await _flutterTts.speak(text);
+    } catch (e) {
+      debugPrint("Audio playback error: $e");
+      setState(() => _isPlaying = false);
+    }
   }
 
   Future<void> _stopAudio() async {
@@ -650,11 +833,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     setState(() => _isPlaying = false);
   }
 
-  @override
-  void dispose() {
-    _flutterTts.stop();
-    super.dispose();
-  }
+
 
   @override
   void didUpdateWidget(ReviewScreen oldWidget) {
@@ -670,20 +849,32 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Future<void> _loadSentences() async {
-    final sentences = await _repo.getSentencesForReview(widget.currentLanguage);
-    setState(() {
-      _sentences = sentences;
-      _currentIndex = 0;
-      _showAnswer = false;
-      _isLoading = false;
-    });
+    try {
+      final sentences = await _repo.getSentencesForReview(widget.currentLanguage);
+      setState(() {
+        _sentences = sentences;
+        _currentIndex = 0;
+        _showAnswer = false;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint("Error loading sentences: $e");
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _nextCard(bool isEasy) async {
     _stopAudio();
     if (_sentences.isNotEmpty) {
       final s = _sentences[_currentIndex];
-      await _repo.logReview(s.id, isEasy, s.repetitions, s.easeFactor, s.intervalDays);
+      try {
+        await _repo.logReview(s.id, isEasy, s.repetitions, s.easeFactor, s.intervalDays);
+      } catch (e) {
+        debugPrint("Error logging review: $e");
+        // We still advance the card even if backend fails so UI doesn't lock
+      }
     }
     
     setState(() {
@@ -785,7 +976,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             iconSize: 48,
                             onPressed: _isPlaying ? _stopAudio : _speakCurrent,
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: 8),
                           IconButton(
                             icon: const Icon(Icons.loop_rounded),
                             color: _isLooping ? const Color(0xFF00F0FF) : const Color(0xFF52525B),
@@ -794,6 +985,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               setState(() => _isLooping = !_isLooping);
                               if (_isLooping && !_isPlaying) _speakCurrent();
                             },
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onLongPressStart: (_) => _startRecording(),
+                            onLongPressEnd: (_) => _stopRecording(),
+                            child: IconButton(
+                              icon: const Icon(Icons.mic_rounded),
+                              color: _isRecording ? const Color(0xFFFF3B30) : const Color(0xFF52525B),
+                              iconSize: 32,
+                              onPressed: () {}, // Handled by GestureDetector long press
+                            ),
                           ),
                         ],
                       )
