@@ -7,6 +7,8 @@ import 'package:record/record.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'repositories/repository.dart';
 import 'models/models.dart';
+import 'services/audio_service.dart';
+import 'screens/document_reader_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -712,9 +714,18 @@ class _ManagerScreenState extends State<ManagerScreen> {
                         ],
                       ),
                       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.translatedText, style: const TextStyle(color: Color(0xFFA1A1AA)))),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.remove_circle_outline_rounded, color: Color(0xFF52525B)),
-                        onPressed: () => _deleteSentence(s.id),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFF00F0FF)),
+                            onPressed: () => AudioService().speak(s.originalText, widget.currentLanguage),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.remove_circle_outline_rounded, color: Color(0xFF52525B)),
+                            onPressed: () => _deleteSentence(s.id),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -739,7 +750,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
   final AudioPlayer _shadowPlayer = AudioPlayer();
   late final AudioRecorder _audioRecorder;
-  final FlutterTts _flutterTts = FlutterTts();
+  final AudioService _audioService = AudioService();
   
   bool _isPlaying = false;
   bool _isLooping = false;
@@ -756,7 +767,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.initState();
     _audioRecorder = AudioRecorder();
     
-    _flutterTts.setCompletionHandler(() {
+    _audioService.setCompletionHandler(() {
       if (mounted) {
         setState(() => _isPlaying = false);
         if (_isLooping) {
@@ -770,7 +781,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   void dispose() {
-    _flutterTts.stop();
+    _audioService.stop();
     _shadowPlayer.dispose();
     _audioRecorder.dispose();
     super.dispose();
@@ -801,35 +812,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (_sentences.isEmpty) return;
     final text = _sentences[_currentIndex].translatedText;
     
-    // Map short codes to Google Translate TTS supported tags
-    final Map<String, String> languageMap = {
-      'es': 'es-ES',
-      'fr': 'fr-FR',
-      'de': 'de-DE',
-      'it': 'it-IT',
-      'pt': 'pt-PT',
-      'ru': 'ru-RU',
-      'zh': 'zh-CN',
-      'ja': 'ja-JP',
-      'ar': 'ar-SA',
-      'id': 'id-ID',
-      'th': 'th-TH',
-    };
-    
-    final ttsLang = languageMap[widget.currentLanguage] ?? 'en-US';
-    
-    try {
-      await _flutterTts.setLanguage(ttsLang);
-      setState(() => _isPlaying = true);
-      await _flutterTts.speak(text);
-    } catch (e) {
-      debugPrint("Audio playback error: $e");
-      setState(() => _isPlaying = false);
-    }
+    setState(() => _isPlaying = true);
+    await _audioService.speak(text, widget.currentLanguage);
   }
 
   Future<void> _stopAudio() async {
-    await _flutterTts.stop();
+    await _audioService.stop();
     setState(() => _isPlaying = false);
   }
 

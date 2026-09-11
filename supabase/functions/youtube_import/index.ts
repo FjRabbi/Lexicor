@@ -42,6 +42,14 @@ serve(async (req) => {
         { original: `La cuenta por favor ${ts}`, translated: `The check please ${ts}` },
         { original: `Es delicioso ${ts}`, translated: `It is delicious ${ts}` }
       ];
+    } else if (targetLang === 'th') {
+      parsedVocabulary = [
+        { original: `ขอโทษครับ/ค่ะ ${ts}`, translated: `I am sorry ${ts}` },
+        { original: `สถานีรถไฟอยู่ที่ไหน? ${ts}`, translated: `Where is the train station? ${ts}` },
+        { original: `ขอโต๊ะสำหรับสองที่ ${ts}`, translated: `A table for two ${ts}` },
+        { original: `เก็บเงินด้วยครับ/ค่ะ ${ts}`, translated: `The check, please ${ts}` },
+        { original: `อร่อยมาก ${ts}`, translated: `It is delicious ${ts}` }
+      ];
     } else {
       parsedVocabulary = [
         { original: `Je suis désolé ${ts}`, translated: `I am sorry ${ts}` },

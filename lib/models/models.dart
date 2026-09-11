@@ -52,3 +52,38 @@ class Sentence {
     );
   }
 }
+
+class Document {
+  final String id;
+  final String userId;
+  final String title;
+  final String originalContent;
+  final String translatedContent;
+  final String targetLanguage;
+  final String documentType;
+  final DateTime createdAt;
+
+  Document({
+    required this.id,
+    required this.userId,
+    required this.title,
+    required this.originalContent,
+    required this.translatedContent,
+    required this.targetLanguage,
+    required this.documentType,
+    required this.createdAt,
+  });
+
+  factory Document.fromJson(Map<String, dynamic> json) {
+    return Document(
+      id: json['id'],
+      userId: json['user_id'],
+      title: json['title'] ?? '',
+      originalContent: json['original_content'] ?? '',
+      translatedContent: json['translated_content'] ?? '',
+      targetLanguage: json['target_language'] ?? '',
+      documentType: json['document_type'] ?? '',
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+}

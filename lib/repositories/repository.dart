@@ -179,5 +179,42 @@ class SupabaseRepository {
     await _client.from('sentences').delete().eq('id', sentenceId);
   }
 
+  Future<List<Document>> getDocuments(String targetLanguage, {String query = ''}) async {
+    await ensureUserRecordExists();
+    final userId = _client.auth.currentUser!.id;
+    var q = _client
+        .from('documents')
+        .select()
+        .eq('user_id', userId)
+        .eq('target_language', targetLanguage);
+        
+    if (query.isNotEmpty) {
+      q = q.ilike('title', '%$query%');
+    }
+    
+    final res = await q.order('created_at', ascending: false);
+    return (res as List).map((json) => Document.fromJson(json)).toList();
+  }
+
+  Future<Document> addDocument({
+    required String title,
+    required String originalContent,
+    required String translatedContent,
+    required String targetLanguage,
+    required String documentType,
+  }) async {
+    await ensureUserRecordExists();
+    final userId = _client.auth.currentUser!.id;
+    final res = await _client.from('documents').insert({
+      'user_id': userId,
+      'title': title,
+      'original_content': originalContent,
+      'translated_content': translatedContent,
+      'target_language': targetLanguage,
+      'document_type': documentType,
+    }).select().single();
+    
+    return Document.fromJson(res);
+  }
 
 }
