@@ -1,4 +1,4 @@
-# eruditech_lang_app
+# Lexicor
 
 A new Flutter project.
 

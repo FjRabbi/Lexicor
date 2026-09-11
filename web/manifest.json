@@ -1,6 +1,6 @@
 {
-    "name": "eruditech_lang_app",
-    "short_name": "eruditech_lang_app",
+    "name": "Lexicor",
+    "short_name": "Lexicor",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

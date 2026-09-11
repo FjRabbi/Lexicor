@@ -1,4 +1,4 @@
-package com.eruditech.eruditech_lang_app
+package com.lexicor.app
 
 import io.flutter.embedding.android.FlutterActivity
 
