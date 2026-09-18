@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../repositories/repository.dart';
 import '../models/models.dart';
 import '../services/audio_service.dart';
@@ -54,8 +55,19 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
 
     setState(() => _isLoading = true);
     try {
-      // Mocked translation for now (until Gemini is connected)
-      final translated = "[Translated ${widget.currentLanguage.toUpperCase()}] $text";
+      // Call the Supabase Edge Function to get the real Gemini translation
+      final res = await Supabase.instance.client.functions.invoke(
+        'translate',
+        body: {'text': text, 'targetLang': widget.currentLanguage},
+      );
+      
+      String translated = "[Translation Error]";
+      if (res.status == 200 && res.data != null) {
+        translated = res.data['translation'] as String;
+      } else {
+        debugPrint("Edge function failed: \${res.status} \${res.data}");
+      }
+      
       final title = text.length > 30 ? "\${text.substring(0, 30)}..." : text;
 
       await _repo.addDocument(

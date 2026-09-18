@@ -17,7 +17,7 @@ Future<void> main() async {
     print('Users table select: $res');
     
     // Try to select sentences
-    final sRes = await client.from('sentences').select().limit(1);
+    final sRes = await client.from('documents').select().limit(1);
     print('Sentences table select: $sRes');
   } catch (e) {
     print('Error: $e');

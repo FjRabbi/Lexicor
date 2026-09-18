@@ -224,6 +224,7 @@ class _AppShellState extends State<AppShell> {
       DashboardScreen(currentLanguage: _currentLanguage),
       ReviewScreen(currentLanguage: _currentLanguage),
       ManagerScreen(currentLanguage: _currentLanguage),
+      DocumentReaderScreen(currentLanguage: _currentLanguage),
       const ProfileScreen(),
     ];
 
@@ -277,7 +278,8 @@ class _AppShellState extends State<AppShell> {
                   _buildNavItem(0, Icons.grid_view_rounded, 'Home'),
                   _buildNavItem(1, Icons.style_rounded, 'Learn'),
                   _buildNavItem(2, Icons.library_books_rounded, 'Library'),
-                  _buildNavItem(3, Icons.person_rounded, 'Profile'),
+                  _buildNavItem(3, Icons.article_rounded, 'Reader'),
+                  _buildNavItem(4, Icons.person_rounded, 'Profile'),
                 ],
               ),
             ),

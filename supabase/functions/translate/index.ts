@@ -18,14 +18,37 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Missing text or targetLang" }), { status: 400, headers: corsHeaders });
     }
 
-    // Call a completely free, keyless translation API
-    const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${targetLang}`);
-    const data = await response.json();
+    // Call Google Gemini API
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!geminiApiKey) {
+      return new Response(JSON.stringify({ error: "Gemini API key not configured" }), { status: 500, headers: corsHeaders });
+    }
+
+    const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`;
+    const prompt = `Translate the following text to ${targetLang}. Return ONLY the translated text, nothing else. Text: "${text}"`;
+
+    const geminiResponse = await fetch(geminiEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    });
+
+    const data = await geminiResponse.json();
+    let translatedText = text;
+
+    if (data.candidates && data.candidates[0].content.parts[0].text) {
+      translatedText = data.candidates[0].content.parts[0].text.trim();
+    } else {
+      console.error("Gemini API Error:", data);
+      translatedText = `[Translation Failed] ${text}`;
+    }
 
     const mockPayload = {
       originalText: text,
       targetLang,
-      translation: data.responseData.translatedText,
+      translation: translatedText,
       phonetics: `(No phonetics in free tier)`,
       audioUrl: ""
     };
