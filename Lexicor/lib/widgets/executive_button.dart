@@ -17,7 +17,7 @@ class ExecutiveButton extends StatelessWidget {
   final double height;
   final bool expanded;
 
-  ExecutiveButton({
+  const ExecutiveButton({
     super.key,
     String? label,
     String? text,
@@ -36,7 +36,7 @@ class ExecutiveButton extends StatelessWidget {
             ? ExecutiveButtonVariant.secondary
             : variant;
 
-  ExecutiveButton.secondary({
+  const ExecutiveButton.secondary({
     super.key,
     String? label,
     String? text,
@@ -50,7 +50,7 @@ class ExecutiveButton extends StatelessWidget {
         onTap = onTap ?? onPressed,
         variant = ExecutiveButtonVariant.secondary;
 
-  ExecutiveButton.destructive({
+  const ExecutiveButton.destructive({
     super.key,
     String? label,
     String? text,

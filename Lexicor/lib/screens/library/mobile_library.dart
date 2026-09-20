@@ -8,7 +8,7 @@ import '../../models/models.dart';
 
 class MobileLibrary extends StatefulWidget {
   final String currentLanguage;
-  const MobileLibrary({Key? key, required this.currentLanguage}) : super(key: key);
+  const MobileLibrary({super.key, required this.currentLanguage});
 
   @override
   State<MobileLibrary> createState() => _MobileLibraryState();
@@ -95,8 +95,16 @@ class _MobileLibraryState extends State<MobileLibrary> {
                         prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
                         suffixIcon: const Icon(Icons.mic, color: AppColors.textSecondary),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(4),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(4),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(4),
+                          borderSide: const BorderSide(color: AppColors.primary),
                         ),
                       ),
                     ),
@@ -191,7 +199,7 @@ class _MobileLibraryState extends State<MobileLibrary> {
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.only(right: 20),
                             decoration: BoxDecoration(
-                              color: AppColors.error.withOpacity(0.2),
+                              color: AppColors.error.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: AppColors.error),
                             ),
@@ -305,7 +313,7 @@ class _MobileLibraryState extends State<MobileLibrary> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: isActive ? AppColors.primary : AppColors.surfaceLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
         border: isActive ? null : Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -329,8 +337,8 @@ class _MobileLibraryState extends State<MobileLibrary> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: isActive ? Colors.white.withOpacity(0.2) : AppColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(10),
+                color: isActive ? Colors.white.withValues(alpha: 0.2) : AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 count.toString(),

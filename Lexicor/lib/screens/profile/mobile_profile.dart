@@ -144,7 +144,7 @@ class _MobileProfileState extends State<MobileProfile> with SingleTickerProvider
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.surfaceLow,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -212,13 +212,9 @@ class _MobileProfileState extends State<MobileProfile> with SingleTickerProvider
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surfaceHigh, AppColors.surfaceContainer, AppColors.canvas],
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

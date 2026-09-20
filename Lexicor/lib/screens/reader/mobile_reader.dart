@@ -69,16 +69,9 @@ class _MobileReaderState extends State<MobileReader> {
               Container(
                 width: 8,
                 height: 8,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.5),
-                      blurRadius: 4,
-                      spreadRadius: 2,
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -95,7 +88,7 @@ class _MobileReaderState extends State<MobileReader> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
@@ -110,7 +103,7 @@ class _MobileReaderState extends State<MobileReader> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(4),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -162,9 +155,9 @@ class _MobileReaderState extends State<MobileReader> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -236,25 +229,25 @@ class _MobileReaderState extends State<MobileReader> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.cyan.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.cyan),
+                            color: AppColors.cyanMuted.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: AppColors.cyanMuted),
                           ),
                           child: Text(
                             'AUDIO SYNCED',
-                            style: AppTypography.labelXs.copyWith(color: Colors.cyan),
+                            style: AppTypography.labelXs.copyWith(color: AppColors.cyanMuted),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white24),
+                            color: AppColors.surfaceHighest,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
                             '1080p Stream HD',
-                            style: AppTypography.labelXs.copyWith(color: Colors.white),
+                            style: AppTypography.labelXs.copyWith(color: AppColors.textSecondary),
                           ),
                         ),
                       ],
@@ -381,9 +374,9 @@ class _MobileReaderState extends State<MobileReader> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   'Auto-Scroll ON',
@@ -440,7 +433,7 @@ class _MobileReaderState extends State<MobileReader> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isActive ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
+        color: isActive ? AppColors.primary.withValues(alpha: 0.05) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         border: isActive ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
@@ -520,9 +513,9 @@ class _MobileReaderState extends State<MobileReader> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                           ),
                           child: Text('wichtiges', style: AppTypography.bodyMd.copyWith(color: AppColors.primary)),
                         ),
@@ -542,7 +535,7 @@ class _MobileReaderState extends State<MobileReader> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
       padding: const EdgeInsets.all(16),
@@ -571,7 +564,7 @@ class _MobileReaderState extends State<MobileReader> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text('B2 Corporate Track', style: AppTypography.labelXs.copyWith(color: AppColors.textSecondary)),
@@ -603,7 +596,7 @@ class _MobileReaderState extends State<MobileReader> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -612,7 +605,7 @@ class _MobileReaderState extends State<MobileReader> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.volume_up, size: 16, color: AppColors.primary),

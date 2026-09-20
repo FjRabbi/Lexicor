@@ -96,7 +96,7 @@ class _WebDashboardState extends State<WebDashboard> {
                       unit: 'Target 95%',
                       subtitle: '+0.4%',
                       icon: Icons.pie_chart,
-                      tint: Colors.green, // One-off semantic
+                      tint: AppColors.success,
                     ),
                     _buildMetricCard(
                       width: cardWidth,
@@ -105,7 +105,7 @@ class _WebDashboardState extends State<WebDashboard> {
                       unit: 'WORDS',
                       subtitle: '68% Target',
                       icon: Icons.book,
-                      tint: Colors.purple, // One-off semantic
+                      tint: AppColors.cyanMuted,
                     ),
                   ],
                 );
@@ -227,19 +227,19 @@ class _WebDashboardState extends State<WebDashboard> {
                         Row(
                           children: [
                             Expanded(flex: 48, child: Container(height: 8, color: AppColors.primary)),
-                            Expanded(flex: 28, child: Container(height: 8, color: Colors.cyan)),
-                            Expanded(flex: 15, child: Container(height: 8, color: Colors.redAccent)),
-                            Expanded(flex: 9, child: Container(height: 8, color: Colors.grey)),
+                            Expanded(flex: 28, child: Container(height: 8, color: AppColors.cyan)),
+                            Expanded(flex: 15, child: Container(height: 8, color: AppColors.error)),
+                            Expanded(flex: 9, child: Container(height: 8, color: AppColors.onSurfaceVariant)),
                           ],
                         ),
                         const SizedBox(height: 16),
                         _buildBreakdownRow('Core Vocab', '48%', AppColors.primary),
                         const SizedBox(height: 12),
-                        _buildBreakdownRow('Sentence Structure', '28%', Colors.cyan),
+                        _buildBreakdownRow('Sentence Structure', '28%', AppColors.cyan),
                         const SizedBox(height: 12),
-                        _buildBreakdownRow('Struggling Verbs', '15%', Colors.redAccent),
+                        _buildBreakdownRow('Struggling Verbs', '15%', AppColors.error),
                         const SizedBox(height: 12),
-                        _buildBreakdownRow('Listening Drills', '9%', Colors.grey),
+                        _buildBreakdownRow('Listening Drills', '9%', AppColors.onSurfaceVariant),
                         const SizedBox(height: 24),
                         const Divider(color: AppColors.border),
                         const SizedBox(height: 12),
@@ -320,7 +320,7 @@ class _WebDashboardState extends State<WebDashboard> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: tint.withOpacity(0.1),
+                color: tint.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(icon, color: tint, size: 20),
@@ -445,10 +445,15 @@ class _HeatmapPainter extends CustomPainter {
         
         final r = (col * 3 + row * 7) % 100;
         int colorIdx = 0;
-        if (r > 90) colorIdx = 4;
-        else if (r > 70) colorIdx = 3;
-        else if (r > 40) colorIdx = 2;
-        else if (r > 20) colorIdx = 1;
+        if (r > 90) {
+          colorIdx = 4;
+        } else if (r > 70) {
+          colorIdx = 3;
+        } else if (r > 40) {
+          colorIdx = 2;
+        } else if (r > 20) {
+          colorIdx = 1;
+        }
         
         paint.color = colors[colorIdx];
         

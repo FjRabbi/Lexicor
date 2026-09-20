@@ -177,7 +177,7 @@ class _WebReviewState extends State<WebReview> {
                   Row(
                     children: [
                       Text(
-                        '${_currentIndex} / ${_sentences.length} Cards Completed',
+                        '$_currentIndex / ${_sentences.length} Cards Completed',
                         style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(width: 12),
@@ -221,7 +221,7 @@ class _WebReviewState extends State<WebReview> {
                           Switch(
                             value: _autoPlay,
                             onChanged: (val) => setState(() => _autoPlay = val),
-                            activeColor: AppColors.primary,
+                            activeThumbColor: AppColors.primary,
                           ),
                           Text('Auto-play', style: AppTypography.bodySmall),
                         ],
@@ -251,7 +251,7 @@ class _WebReviewState extends State<WebReview> {
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           border: Border.all(color: AppColors.border),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         padding: const EdgeInsets.all(32.0),
                         child: Column(

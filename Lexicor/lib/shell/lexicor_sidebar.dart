@@ -21,7 +21,7 @@ class LexicorSidebar extends StatelessWidget {
     _SidebarItem(icon: Icons.style, label: 'Review'),
     _SidebarItem(icon: Icons.menu_book, label: 'Library'),
     _SidebarItem(icon: Icons.chrome_reader_mode, label: 'Reader'),
-    _SidebarItem(icon: Icons.settings, label: 'Settings'),
+    _SidebarItem(icon: Icons.account_circle, label: 'Profile'),
   ];
 
   @override

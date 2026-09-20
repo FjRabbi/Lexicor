@@ -92,9 +92,9 @@ class _WebReaderState extends State<WebReader> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
+              color: Colors.green.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.green.withOpacity(0.3)),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
             ),
             child: Text('Real-Time Sync', style: AppTypography.labelXs.copyWith(color: Colors.green)),
           ),
@@ -152,7 +152,7 @@ class _WebReaderState extends State<WebReader> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.cyan.withOpacity(0.2),
+                            color: Colors.cyan.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: Colors.cyan),
                           ),
@@ -371,9 +371,9 @@ class _WebReaderState extends State<WebReader> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
@@ -409,7 +409,7 @@ class _WebReaderState extends State<WebReader> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isActive ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
+        color: isActive ? AppColors.primary.withValues(alpha: 0.05) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         border: isActive ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
@@ -489,9 +489,9 @@ class _WebReaderState extends State<WebReader> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                           ),
                           child: Text('wichtiges', style: AppTypography.bodyLg.copyWith(color: AppColors.primary)),
                         ),
@@ -551,7 +551,7 @@ class _WebReaderState extends State<WebReader> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.volume_up, size: 20, color: AppColors.primary),

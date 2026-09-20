@@ -15,7 +15,7 @@ class MetricTile extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
 
-  MetricTile({
+  const MetricTile({
     super.key,
     String? label,
     String? title,

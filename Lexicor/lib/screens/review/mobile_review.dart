@@ -223,7 +223,7 @@ class _MobileReviewState extends State<MobileReview> {
                       decoration: BoxDecoration(
                         color: AppColors.surface,
                         border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       padding: const EdgeInsets.all(24.0),
                       child: Column(
@@ -270,8 +270,8 @@ class _MobileReviewState extends State<MobileReview> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(16),
+                                    color: AppColors.primary.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     'Vocabulary • High Frequency', // Mock metadata

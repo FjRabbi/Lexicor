@@ -6,9 +6,9 @@ class LibraryScreen extends StatelessWidget {
   final String currentLanguage;
 
   const LibraryScreen({
-    Key? key,
+    super.key,
     required this.currentLanguage,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

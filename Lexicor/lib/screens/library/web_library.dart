@@ -10,7 +10,7 @@ import '../../models/models.dart';
 
 class WebLibrary extends StatefulWidget {
   final String currentLanguage;
-  const WebLibrary({Key? key, required this.currentLanguage}) : super(key: key);
+  const WebLibrary({super.key, required this.currentLanguage});
 
   @override
   State<WebLibrary> createState() => _WebLibraryState();
@@ -425,7 +425,7 @@ class _WebLibraryState extends State<WebLibrary> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: isActive ? Colors.white.withOpacity(0.2) : AppColors.surfaceContainer,
+                color: isActive ? Colors.white.withValues(alpha: 0.2) : AppColors.surfaceContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(

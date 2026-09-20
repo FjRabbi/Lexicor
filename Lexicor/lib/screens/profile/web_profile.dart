@@ -45,7 +45,7 @@ class _WebProfileState extends State<WebProfile> {
   void _showPaywallModal() {
     showGeneralDialog(
       context: context,
-      barrierColor: AppColors.canvas.withOpacity(0.85),
+      barrierColor: AppColors.canvas.withValues(alpha: 0.85),
       barrierDismissible: true,
       barrierLabel: 'Paywall',
       pageBuilder: (context, animation, secondaryAnimation) {
@@ -180,9 +180,9 @@ class _WebProfileState extends State<WebProfile> {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.2)),
           ),
           child: Icon(icon, color: color, size: 16),
         ),
