@@ -1,0 +1,172 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&amp;family=Inter:wght@400;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;font-family:'Plus Jakarta Sans',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "surface": "#090D14",
+        "surface-container-low": "#0F141F",
+        "surface-container": "#131A29",
+        "surface-container-high": "#192236",
+        "surface-container-highest": "#212C44",
+        "surface-border": "#1E2638",
+        "primary": "#0066FF",
+        "primary-hover": "#0052CC",
+        "primary-light": "#3B82F6",
+        "cyan-accent": "#0EA5E9",
+        "on-surface": "#F1F5F9",
+        "on-surface-variant": "#94A3B8",
+        "on-surface-muted": "#64748B",
+        "card-track": "#172033"
+      },
+      fontFamily: {
+        sans: ["Plus Jakarta Sans", "Inter", "sans-serif"]
+      }
+    }
+  }
+}</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+      background-color: #090D14;
+    }
+  </style>
+</head><body class="bg-surface font-sans text-on-surface flex flex-col antialiased"><header class="fixed top-0 w-full z-50 bg-[#090D14] border-b border-surface-border pt-safe"><div class="h-16 px-4 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-lg tracking-tight shadow-none"><span class="">L</span></div><div class="flex flex-col"><span class="text-[11px] font-bold text-cyan-accent uppercase tracking-wider leading-none">LEXICOR</span><h1 class="text-lg font-bold text-on-surface leading-tight mt-0.5">Dashboard</h1></div></div><div class="flex items-center gap-2"><button class="h-9 px-2.5 rounded-full bg-surface-container-high border border-surface-border flex items-center gap-1.5 text-on-surface cursor-pointer hover:text-on-surface transition-colors"><svg aria-hidden="true" class="w-4 h-3 rounded-[2px] overflow-hidden flex-shrink-0" viewBox="0 0 5 3"><rect fill="#000000" height="1" width="5" y="0"></rect><rect fill="#DD0000" height="1" width="5" y="1"></rect><rect fill="#FFCE00" height="1" width="5" y="2"></rect></svg><span class="text-xs font-bold tracking-wide">DE</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">keyboard_arrow_down</span></button></div></div></header><main class="flex flex-col relative w-full px-4 pt-20 pb-28 bg-surface min-h-screen"><div class="flex flex-col w-full space-y-3.5">
+<!-- 1. Top Banner Card: Streak Indicator -->
+<div class="w-full bg-surface-container-low border border-surface-border p-3.5 flex items-center justify-between rounded-lg">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high border border-surface-border flex items-center justify-center">
+<span class="material-symbols-outlined text-amber-400 text-[24px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-bold text-on-surface tracking-wide">42 Day Streak</span>
+<span class="text-xs font-normal text-on-surface-variant">Peak Retention Rate</span>
+</div>
+</div>
+<div class="px-2.5 py-1 rounded bg-surface-container-highest border border-surface-border">
+<span class="text-xs font-bold text-cyan-accent">+1.2x Multiplier</span>
+</div>
+</div>
+<!-- 2. Daily Goal Circular Gauge Widget -->
+<div class="w-full bg-surface-container-low border border-surface-border p-4 flex flex-col items-center rounded-lg">
+<div class="w-full flex items-center justify-between mb-2">
+<span class="text-xs font-bold text-on-surface uppercase tracking-wider">Daily Goal</span>
+<span class="text-xs font-bold text-cyan-accent">83% COMPLETED</span>
+</div>
+<div class="relative w-44 h-44 my-2 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
+<circle cx="80" cy="80" fill="none" r="66" stroke="#172033" stroke-width="12"></circle>
+<circle cx="80" cy="80" fill="none" id="progress-circle" r="66" stroke="#0066FF" stroke-dasharray="414.69" stroke-dashoffset="70.5" stroke-linecap="butt" stroke-width="12"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="text-3xl font-bold text-on-surface tracking-tight leading-none">124</span>
+<span class="text-xs font-bold text-on-surface-variant tracking-tight mt-1.5">/ 150 CARDS</span>
+<span class="text-[11px] font-normal text-cyan-accent mt-1">26 Remaining</span>
+</div>
+</div>
+<!-- 3. Horizontal Streak Calendar Matrix -->
+<div class="w-full bg-surface-container border border-surface-border p-3 mt-1 rounded">
+<div class="text-center mb-2.5">
+<span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Weekly Progress • 7 / 7 Sessions</span>
+</div>
+<div class="grid grid-cols-7 gap-1.5">
+<!-- Mon -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-bold text-on-surface-muted">M</span>
+<div class="w-6 h-6 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px] font-bold">check</span>
+</div>
+</div>
+<!-- Tue -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-bold text-on-surface-muted">T</span>
+<div class="w-6 h-6 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px] font-bold">check</span>
+</div>
+</div>
+<!-- Wed -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-bold text-on-surface-muted">W</span>
+<div class="w-6 h-6 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px] font-bold">check</span>
+</div>
+</div>
+<!-- Thu -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-bold text-on-surface-muted">T</span>
+<div class="w-6 h-6 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px] font-bold">check</span>
+</div>
+</div>
+<!-- Fri (Today) -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-bold text-cyan-accent">F</span>
+<div class="w-6 h-6 rounded bg-surface-container-highest border border-cyan-accent/50 flex items-center justify-center">
+<div class="w-2.5 h-2.5 rounded-sm bg-cyan-accent"></div>
+</div>
+</div>
+<!-- Sat -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-normal text-on-surface-muted">S</span>
+<div class="w-6 h-6 rounded bg-surface-container-high border border-surface-border"></div>
+</div>
+<!-- Sun -->
+<div class="flex flex-col items-center space-y-1.5">
+<span class="text-[11px] font-normal text-on-surface-muted">S</span>
+<div class="w-6 h-6 rounded bg-surface-container-high border border-surface-border"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Quick Metric Pills -->
+<div class="grid grid-cols-3 gap-2.5 w-full">
+<!-- Metric 1 -->
+<div class="bg-surface-container-low border border-surface-border p-3 flex flex-col justify-between rounded-lg">
+<span class="text-[11px] font-normal text-on-surface-variant uppercase tracking-wider">New Vocab</span>
+<div class="flex items-baseline gap-1.5 my-1">
+<span class="text-xl font-bold text-on-surface leading-none">38</span>
+<span class="text-xs font-bold text-cyan-accent">+6</span>
+</div>
+<span class="text-[11px] font-normal text-on-surface-muted">Review Queue</span>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-low border border-surface-border p-3 flex flex-col justify-between rounded-lg">
+<span class="text-[11px] font-normal text-on-surface-variant uppercase tracking-wider">Retention</span>
+<div class="flex items-baseline gap-1 my-1">
+<span class="text-xl font-bold text-on-surface leading-none">94.2%</span>
+</div>
+<span class="text-[11px] font-normal text-on-surface-muted">30d Accuracy</span>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-low border border-surface-border p-3 flex flex-col justify-between rounded-lg">
+<span class="text-[11px] font-normal text-on-surface-variant uppercase tracking-wider">Practice Time</span>
+<div class="flex items-baseline gap-1 my-1">
+<span class="text-xl font-bold text-on-surface leading-none">18m</span>
+<span class="text-xs font-normal text-on-surface-muted">/25m</span>
+</div>
+<span class="text-[11px] font-normal text-on-surface-muted">Daily Target</span>
+</div>
+</div>
+<!-- Target Deck Module -->
+<div class="w-full bg-surface-container-low border border-surface-border p-3.5 rounded-lg"><div class="flex justify-between items-center mb-2.5"><span class="text-xs font-bold text-on-surface uppercase tracking-wider">Target Deck</span><button class="flex items-center gap-0.5 text-xs font-bold text-cyan-accent cursor-pointer hover:underline"><span class="">Change Deck</span><span class="material-symbols-outlined text-[16px]">chevron_right</span></button></div><div class="flex items-center justify-between bg-surface-container border border-surface-border p-3 rounded cursor-pointer transition-colors active:bg-surface-container-high"><div class="flex flex-col min-w-0 pr-3"><span class="text-sm font-bold text-on-surface truncate">German B2 Mastery</span><span class="text-xs font-normal text-on-surface-variant truncate mt-0.5">Corporate negotiations &amp; international commerce</span></div><div class="flex items-center gap-2 flex-shrink-0"><div class="bg-primary/20 border border-primary/40 px-2.5 py-1 rounded"><span class="text-xs font-bold text-cyan-accent">26 DUE</span></div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span></div></div></div>
+<!-- 5. Massive Thumb-Friendly Primary Review Action Button -->
+<div class="w-full pt-1">
+<button class="w-full h-14 bg-primary text-white font-bold text-base flex items-center justify-center gap-2 rounded-lg cursor-pointer transition-colors active:bg-primary-hover border border-primary/20" id="start-review-btn">
+<span class="material-symbols-outlined text-[22px]">play_arrow</span>
+<span class="">Start Today's Review</span>
+</button>
+</div>
+</div>
+<script>
+  (function() {
+    const reviewBtn = document.getElementById('start-review-btn');
+    if (reviewBtn) {
+      reviewBtn.addEventListener('click', function() {
+        const recallTab = document.querySelector('nav a[data-path="recall"]');
+        if (recallTab) {
+          recallTab.click();
+        }
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-[#090D14] border-t border-surface-border"><div class="flex justify-around items-center h-16 px-2"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] transition-colors text-cyan-accent font-bold" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">dashboard</span><span class="text-[11px] mt-0.5">Home</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="recall" href="#"><span class="material-symbols-outlined text-[22px]">style</span><span class="text-[11px] mt-0.5">Review</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="library" href="#"><span class="material-symbols-outlined text-[22px]">bookmark</span><span class="text-[11px] mt-0.5">Library</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="media-reader" href="#"><span class="material-symbols-outlined text-[22px]">description</span><span class="text-[11px] mt-0.5">Reader</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="profile" href="#"><span class="material-symbols-outlined text-[22px]">account_circle</span><span class="text-[11px] mt-0.5">Profile</span></a></div></nav>
+
+</body></html>

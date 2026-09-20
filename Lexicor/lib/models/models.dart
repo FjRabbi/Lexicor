@@ -28,6 +28,11 @@ class Sentence {
   final int intervalDays;
   final double easeFactor;
 
+  // Getters for design compatibility
+  String get targetText => originalText;
+  String get englishText => translatedText;
+  String get topic => 'General';
+
   Sentence({
     required this.id,
     required this.islandId,
@@ -41,7 +46,7 @@ class Sentence {
 
   factory Sentence.fromJson(Map<String, dynamic> json) {
     return Sentence(
-      id: json['id'],
+      id: json['id'] ?? '',
       islandId: json['island_id'] ?? '',
       originalText: json['original_text'] ?? '',
       translatedText: json['translated_text'] ?? '',
@@ -49,6 +54,44 @@ class Sentence {
       repetitions: json['repetitions'] ?? 0,
       intervalDays: json['interval_days'] ?? 0,
       easeFactor: (json['ease_factor'] ?? 2.5).toDouble(),
+    );
+  }
+}
+
+class UserProfile {
+  final String id;
+  final String email;
+  final String nativeLanguage;
+  final String currentLearningLanguage;
+  final int streakCount;
+  final int dailyGoal;
+  final int cardsReviewedToday;
+  final String? lastStudyDate;
+
+  String get displayName => email.split('@').first;
+  int get streakDays => streakCount;
+
+  UserProfile({
+    this.id = '',
+    this.email = 'anonymous@lexicor.app',
+    this.nativeLanguage = 'en',
+    this.currentLearningLanguage = 'de',
+    this.streakCount = 0,
+    this.dailyGoal = 20,
+    this.cardsReviewedToday = 0,
+    this.lastStudyDate,
+  });
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      id: json['id'] ?? '',
+      email: json['email'] ?? 'anonymous@lexicor.app',
+      nativeLanguage: json['native_language'] ?? 'en',
+      currentLearningLanguage: json['current_learning_language'] ?? 'de',
+      streakCount: json['streak_count'] ?? 0,
+      dailyGoal: json['daily_goal'] ?? 20,
+      cardsReviewedToday: json['cards_reviewed_today'] ?? 0,
+      lastStudyDate: json['last_study_date'],
     );
   }
 }

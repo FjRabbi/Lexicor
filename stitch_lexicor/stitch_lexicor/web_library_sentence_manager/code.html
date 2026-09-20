@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-fixed-dim":"#b3c5ff","on-error-container":"#ffdad6","secondary-fixed-dim":"#47d6ff","surface-dim":"#0f141c","on-secondary-fixed":"#001f28","tertiary-container":"#0079ad","on-primary-fixed":"#001849","secondary":"#a5e7ff","secondary-fixed":"#b6ebff","inverse-surface":"#dee2ee","surface-container-low":"#171c24","on-primary-container":"#f8f7ff","on-secondary-container":"#00566a","tertiary":"#89ceff","error":"#ffb4ab","outline":"#8c90a1","surface-bright":"#343942","on-primary-fixed-variant":"#003fa4","on-error":"#690005","surface-variant":"#30353e","surface":"#0f141c","primary":"#b3c5ff","surface-tint":"#b3c5ff","surface-container-highest":"#30353e","surface-container":"#1b2028","on-secondary-fixed-variant":"#004e60","inverse-primary":"#0054d6","background":"#0f141c","inverse-on-surface":"#2c3139","on-tertiary-fixed":"#001e2f","surface-container-lowest":"#090e16","surface-container-high":"#252a33","on-tertiary-fixed-variant":"#004c6e","outline-variant":"#424656","tertiary-fixed-dim":"#89ceff","on-secondary":"#003543","tertiary-fixed":"#c9e6ff","on-background":"#dee2ee","primary-fixed":"#dae1ff","on-surface":"#dee2ee","error-container":"#93000a","on-tertiary-container":"#f3f8ff","secondary-container":"#00d2ff","on-primary":"#002b75","on-surface-variant":"#c2c6d8","primary-container":"#0066ff","on-primary-container":"#f8f7ff","on-tertiary":"#00344d"},borderRadius:{DEFAULT:"0.125rem",lg:"0.25rem",xl:"0.5rem",full:"0.75rem"},spacing:{"space-sm":"0.5rem","space-xl":"2.5rem","space-lg":"1.5rem",gutter:"1.5rem","space-xs":"0.25rem",margin:"2rem","space-md":"1rem"},fontFamily:{"body-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"headline-xl":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"]},fontSize:{"body-sm":["13px",{lineHeight:"20px",letterSpacing:"0em",fontWeight:"400"}],"display-lg-mobile":["30px",{lineHeight:"38px",letterSpacing:"-0.02em",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-sm":["18px",{lineHeight:"24px",letterSpacing:"-0.005em",fontWeight:"600"}],"display-lg":["40px",{lineHeight:"48px",letterSpacing:"-0.02em",fontWeight:"600"}],"headline-xl":["28px",{lineHeight:"36px",letterSpacing:"-0.015em",fontWeight:"600"}],"body-lg":["18px",{lineHeight:"28px",letterSpacing:"0em",fontWeight:"400"}],"body-md":["15px",{lineHeight:"24px",letterSpacing:"0em",fontWeight:"400"}],"headline-lg":["22px",{lineHeight:"28px",letterSpacing:"-0.01em",fontWeight:"600"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.04em",fontWeight:"600"}],"label-lg":["14px",{lineHeight:"20px",letterSpacing:"0.01em",fontWeight:"600"}]}}}}</script></head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container"><aside class="fixed left-0 top-0 h-full w-72 bg-surface z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="font-headline-sm text-headline-sm text-on-primary-container font-bold leading-none">L</span></div><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Lexicor</span></div><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container text-secondary font-bold tracking-wider">PRO</span></div><div class="px-space-md py-space-sm"><div class="px-space-sm py-space-xs mb-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Workspace</span></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Dashboard</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="review" href="#"><span class="material-symbols-outlined text-[20px]">style</span><span>Review</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm transition-colors bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="library" href="#"><span class="material-symbols-outlined text-[20px] text-on-primary-container">local_library</span><span>Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reader" href="#"><span class="material-symbols-outlined text-[20px]">article</span><span>Reader</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span></a></nav></div></div><div class="p-space-md m-space-md bg-surface-container-low rounded-lg"><div class="flex items-center justify-between mb-space-xs"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Synced</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">v2.4.1</span></div><div class="font-label-sm text-label-sm text-secondary font-medium tracking-tight">CEFR Track B2 • Diplomatic</div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface z-40 flex items-center justify-between px-space-lg select-none"><div class="flex items-center gap-space-md"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Lexicor</span><span class="text-outline-variant font-body-md text-body-md">|</span><button class="flex items-center gap-space-sm px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container-high transition-colors" type="button"><span class="text-base leading-none">🇩🇪</span><span class="font-label-lg text-label-lg text-on-surface font-medium">German B2 Mastery</span><span class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>ACTIVE</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">keyboard_arrow_down</span></button></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg bg-surface-container-low"><span class="material-symbols-outlined text-[18px] text-secondary-container">trending_up</span><span class="font-label-md text-label-md text-on-surface-variant">Weekly Target:</span><span class="font-label-md text-label-md text-on-surface font-semibold">96%</span></div><div class="flex items-center gap-space-sm pl-space-xs"><div class="flex flex-col items-end text-right"><span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">Alexander Vance</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Diplomatic Track</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface-container-lowest min-h-screen px-space-lg py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<div class="flex flex-col gap-space-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm pb-space-xs">
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest font-semibold">Lexicon Database</span>
+<span class="font-label-sm text-label-sm text-outline-variant">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">INDEX-DE-B2</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface font-bold tracking-tight mt-0.5">Sentence Library &amp; Manager</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">German B2 Mastery • 842 Curated Executive Context Sentences</p>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-space-xs px-space-md py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface rounded-lg font-label-md text-label-md transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Batch Export</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-2 bg-primary-container hover:bg-inverse-primary text-on-primary-container rounded-lg font-label-md text-label-md transition-colors shadow-sm font-semibold" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Add Sentence</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-space-sm">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline-variant text-[20px]">search</span>
+<input class="w-full bg-surface-container-low text-on-surface placeholder:text-outline text-body-md font-body-md pl-11 pr-16 py-2.5 rounded-lg focus:outline-none focus:bg-surface-container transition-colors shadow-inner" placeholder="Search sentences, vocabulary, or english translation..." type="text" value="Vorurteil"/>
+<div class="absolute right-space-md top-1/2 -translate-y-1/2 flex items-center gap-1 bg-surface-container-highest px-1.5 py-0.5 rounded text-on-surface-variant font-label-sm text-label-sm select-none">
+<span>⌘</span><span>K</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 lg:pb-0">
+<div class="flex items-center bg-surface-container-low rounded-lg p-1">
+<button class="flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container-highest text-on-surface font-label-sm text-label-sm shadow-sm" type="button">
+<span class="material-symbols-outlined text-[15px]">sort</span>
+<span>Interval: High-to-Low</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<button class="flex items-center gap-1 px-space-sm py-1 text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" type="button">
+<span class="material-symbols-outlined text-[15px]">tune</span>
+<span>Filter</span>
+</button>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs overflow-x-auto scrollbar-none py-0.5">
+<button class="inline-flex items-center gap-1.5 px-space-md py-1.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold tracking-wide whitespace-nowrap shadow-sm" type="button">
+<span>All Sentences</span>
+<span class="bg-primary text-on-primary px-1.5 py-0.2 text-[10px] rounded-full font-mono">842</span>
+</button>
+<button class="inline-flex items-center gap-2 px-space-md py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-colors" type="button">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span>Mastered</span>
+<span class="text-on-surface-variant font-mono">512</span>
+</button>
+<button class="inline-flex items-center gap-2 px-space-md py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-colors" type="button">
+<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+<span>Learning</span>
+<span class="text-on-surface-variant font-mono">234</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-space-md py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary">business_center</span>
+<span>Workplace Island</span>
+<span class="text-on-surface-variant font-mono">96</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-space-md py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">policy</span>
+<span>Diplomatic Protocol</span>
+<span class="text-on-surface-variant font-mono">64</span>
+</button>
+<button class="inline-flex items-center gap-1 px-space-sm py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>New View</span>
+</button>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<div class="lg:col-span-7 xl:col-span-8 flex flex-col bg-surface-container-low rounded-xl overflow-hidden shadow-md">
+<div class="grid grid-cols-12 px-space-md py-3 bg-surface-container font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider select-none">
+<div class="col-span-6 flex items-center gap-2">
+<span>Sentence &amp; Translation</span>
+<span class="material-symbols-outlined text-[14px]">arrow_downward</span>
+</div>
+<div class="col-span-2 hidden md:block">Topic / Domain</div>
+<div class="col-span-2 hidden sm:block text-right pr-2">SRS Interval</div>
+<div class="col-span-2 text-right">Status &amp; Audio</div>
+</div>
+<div class="flex flex-col divide-y divide-surface-container/50">
+<div class="grid grid-cols-12 px-space-md py-3.5 bg-surface-container-high transition-colors cursor-pointer group items-center relative shadow-sm">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary-container"></div>
+<div class="col-span-6 pr-space-sm flex flex-col gap-0.5">
+<span class="font-headline-sm text-[15px] leading-snug text-on-surface font-semibold group-hover:text-primary transition-colors">
+              Wir müssen versuchen, alle <mark class="bg-primary/20 text-secondary px-1 py-0.2 rounded font-semibold">Vorurteile</mark> rechtzeitig abzubauen.
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+              We must try to dismantle all prejudices in a timely manner.
+            </span>
+</div>
+<div class="col-span-2 hidden md:flex flex-col justify-center">
+<span class="font-label-md text-label-md text-on-surface font-medium">Negotiations</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">B2 • Module 4</span>
+</div>
+<div class="col-span-2 hidden sm:flex flex-col items-end justify-center pr-2">
+<span class="font-label-md text-label-md text-on-surface font-mono font-semibold">4 days</span>
+<span class="font-label-sm text-label-sm text-outline font-mono">Stage 4</span>
+</div>
+<div class="col-span-6 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-950/40 text-amber-300 font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              Learning
+            </span>
+<button class="w-7 h-7 rounded-full bg-primary-container hover:bg-inverse-primary text-on-primary-container flex items-center justify-center transition-transform hover:scale-105" title="Cached Offline (0ms latency)" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[15px] text-secondary-container" title="Instant Cached Audio">bolt</span>
+</div>
+</div>
+<div class="grid grid-cols-12 px-space-md py-3.5 bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group items-center">
+<div class="col-span-6 pr-space-sm flex flex-col gap-0.5">
+<span class="font-headline-sm text-[15px] leading-snug text-on-surface font-medium group-hover:text-primary transition-colors">
+              Die Verhandlungen verliefen trotz anfänglicher Skepsis äußerst konstruktiv.
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+              The negotiations went extremely constructively despite initial skepticism.
+            </span>
+</div>
+<div class="col-span-2 hidden md:flex flex-col justify-center">
+<span class="font-label-md text-label-md text-on-surface font-medium">Diplomacy</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">C1 • Executive</span>
+</div>
+<div class="col-span-2 hidden sm:flex flex-col items-end justify-center pr-2">
+<span class="font-label-md text-label-md text-on-surface font-mono font-semibold">21 days</span>
+<span class="font-label-sm text-label-sm text-outline font-mono">Stage 6</span>
+</div>
+<div class="col-span-6 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/40 text-emerald-300 font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Mastered
+            </span>
+<button class="w-7 h-7 rounded-full bg-surface-container-highest hover:bg-surface-variant text-on-surface flex items-center justify-center transition-transform hover:scale-105" title="Play audio" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[15px] text-secondary-container" title="Instant Cached Audio">bolt</span>
+</div>
+</div>
+<div class="grid grid-cols-12 px-space-md py-3.5 bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group items-center">
+<div class="col-span-6 pr-space-sm flex flex-col gap-0.5">
+<span class="font-headline-sm text-[15px] leading-snug text-on-surface font-medium group-hover:text-primary transition-colors">
+              Es ist von entscheidender Bedeutung, diese Rahmenbedingungen einzuhalten.
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+              It is of crucial importance to adhere to these framework conditions.
+            </span>
+</div>
+<div class="col-span-2 hidden md:flex flex-col justify-center">
+<span class="font-label-md text-label-md text-on-surface font-medium">Governance</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">B2 • Regulatory</span>
+</div>
+<div class="col-span-2 hidden sm:flex flex-col items-end justify-center pr-2">
+<span class="font-label-md text-label-md text-on-surface font-mono font-semibold">12 days</span>
+<span class="font-label-sm text-label-sm text-outline font-mono">Stage 5</span>
+</div>
+<div class="col-span-6 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/40 text-emerald-300 font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Mastered
+            </span>
+<button class="w-7 h-7 rounded-full bg-surface-container-highest hover:bg-surface-variant text-on-surface flex items-center justify-center transition-transform hover:scale-105" title="Play audio" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[15px] text-secondary-container" title="Instant Cached Audio">bolt</span>
+</div>
+</div>
+<div class="grid grid-cols-12 px-space-md py-3.5 bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group items-center">
+<div class="col-span-6 pr-space-sm flex flex-col gap-0.5">
+<span class="font-headline-sm text-[15px] leading-snug text-on-surface font-medium group-hover:text-primary transition-colors">
+              Bitte nehmen Sie unverzüglich zu diesem Sachverhalt Stellung.
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+              Please state your position on this issue immediately.
+            </span>
+</div>
+<div class="col-span-2 hidden md:flex flex-col justify-center">
+<span class="font-label-md text-label-md text-on-surface font-medium">Corporate Legal</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">B2 • Directives</span>
+</div>
+<div class="col-span-2 hidden sm:flex flex-col items-end justify-center pr-2">
+<span class="font-label-md text-label-md text-on-surface font-mono font-semibold">1 day</span>
+<span class="font-label-sm text-label-sm text-error font-mono">Stage 1</span>
+</div>
+<div class="col-span-6 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-950/40 text-rose-300 font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+              Needs Review
+            </span>
+<button class="w-7 h-7 rounded-full bg-surface-container-highest hover:bg-surface-variant text-on-surface flex items-center justify-center transition-transform hover:scale-105" title="Play audio" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[15px] text-secondary-container" title="Instant Cached Audio">bolt</span>
+</div>
+</div>
+<div class="grid grid-cols-12 px-space-md py-3.5 bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group items-center">
+<div class="col-span-6 pr-space-sm flex flex-col gap-0.5">
+<span class="font-headline-sm text-[15px] leading-snug text-on-surface font-medium group-hover:text-primary transition-colors">
+              Aufgrund unvorhergesehener Umstände müssen wir die Tagung verschieben.
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+              Due to unforeseen circumstances, we must postpone the conference.
+            </span>
+</div>
+<div class="col-span-2 hidden md:flex flex-col justify-center">
+<span class="font-label-md text-label-md text-on-surface font-medium">Operations</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">B1+ • Logistics</span>
+</div>
+<div class="col-span-2 hidden sm:flex flex-col items-end justify-center pr-2">
+<span class="font-label-md text-label-md text-on-surface font-mono font-semibold">7 days</span>
+<span class="font-label-sm text-label-sm text-outline font-mono">Stage 3</span>
+</div>
+<div class="col-span-6 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-950/40 text-amber-300 font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              Learning
+            </span>
+<button class="w-7 h-7 rounded-full bg-surface-container-highest hover:bg-surface-variant text-on-surface flex items-center justify-center transition-transform hover:scale-105" title="Play audio" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[15px] text-secondary-container" title="Instant Cached Audio">bolt</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between px-space-md py-3 bg-surface-container text-on-surface-variant font-label-md text-label-md select-none">
+<div class="flex items-center gap-space-xs">
+<span>Showing</span>
+<span class="text-on-surface font-semibold font-mono">1–5</span>
+<span>of</span>
+<span class="text-on-surface font-semibold font-mono">842</span>
+<span>sentences</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="w-8 h-8 rounded flex items-center justify-center bg-surface-container-high hover:bg-surface-variant text-on-surface disabled:opacity-40 disabled:pointer-events-none transition-colors" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<span class="font-mono text-label-sm text-label-sm px-2 text-on-surface font-semibold">1 / 169</span>
+<button class="w-8 h-8 rounded flex items-center justify-center bg-surface-container-high hover:bg-surface-variant text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-space-md bg-surface-container-low rounded-xl p-space-lg shadow-xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-widest">Sentence Inspector</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-amber-950/40 text-amber-300 font-label-sm text-[11px] font-semibold">Learning (Stage 4)</span>
+<span class="font-mono text-label-sm text-label-sm text-outline-variant font-semibold">#DE-8924</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs bg-surface-container p-space-md rounded-lg shadow-inner">
+<span class="font-label-sm text-label-sm text-secondary font-mono uppercase tracking-wider">Target Phrase (DE)</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-snug">
+          Wir müssen versuchen, alle Vorurteile rechtzeitig abzubauen.
+        </h2>
+<div class="pt-2">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">English Translation</span>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            We must try to dismantle all prejudices in a timely manner.
+          </p>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs bg-surface-container p-space-md rounded-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<button class="w-9 h-9 rounded-full bg-primary-container hover:bg-inverse-primary text-on-primary-container flex items-center justify-center transition-transform active:scale-95 shadow-md" type="button">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+</button>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">Native Speaker (DE-Male-HD)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Natural Pace (1.0x) • 2.4s</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">tune</span>
+</div>
+<div class="flex items-center gap-1 py-1 px-1 h-8">
+<div class="w-1 bg-primary h-3 rounded-full"></div>
+<div class="w-1 bg-primary h-5 rounded-full"></div>
+<div class="w-1 bg-primary h-7 rounded-full"></div>
+<div class="w-1 bg-primary h-4 rounded-full"></div>
+<div class="w-1 bg-primary h-6 rounded-full"></div>
+<div class="w-1 bg-primary-container h-8 rounded-full"></div>
+<div class="w-1 bg-primary-container h-5 rounded-full"></div>
+<div class="w-1 bg-primary-container h-4 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-6 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-3 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-5 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-7 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-4 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-2 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-5 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-6 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-4 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-2 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-3 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-4 rounded-full"></div>
+<div class="w-1 bg-surface-variant h-2 rounded-full"></div>
+</div>
+<div class="flex items-center gap-1.5 text-secondary-container font-label-sm text-label-sm font-semibold pt-1">
+<span class="material-symbols-outlined text-[16px]">offline_bolt</span>
+<span>Instant Audio Cached (Offline Available)</span>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">SRS Retention Intelligence</span>
+<div class="grid grid-cols-2 gap-space-xs">
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col">
+<span class="font-label-sm text-label-sm text-outline">Current Interval</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-mono font-bold">4 Days</span>
+<span class="font-label-sm text-[11px] text-secondary">Target: 7 Days next</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col">
+<span class="font-label-sm text-label-sm text-outline">Ease Factor</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-mono font-bold">250%</span>
+<span class="font-label-sm text-[11px] text-outline-variant">Standard Decay</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col">
+<span class="font-label-sm text-label-sm text-outline">Total Reviews</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-mono font-bold">6 Sessions</span>
+<span class="font-label-sm text-[11px] text-outline-variant">Since Nov 12</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col">
+<span class="font-label-sm text-label-sm text-outline">Retention Accuracy</span>
+<span class="font-headline-sm text-headline-sm text-emerald-400 font-mono font-bold">83.3%</span>
+<span class="font-label-sm text-[11px] text-emerald-300">High Reliability</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-2 bg-surface-container p-space-md rounded-lg">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">SRS Timeline &amp; State Progression</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">FSRS v4.5</span>
+</div>
+<div class="flex flex-col gap-2 relative pl-4 mt-1">
+<div class="absolute left-1.5 top-1 bottom-1 w-0.5 bg-surface-variant"></div>
+<div class="relative flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-surface-container -ml-4 z-10"></span>
+<span class="text-on-surface font-medium">Step 1: 10m</span>
+</div>
+<span class="text-emerald-400 font-label-sm font-semibold">Passed</span>
+</div>
+<div class="relative flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-surface-container -ml-4 z-10"></span>
+<span class="text-on-surface font-medium">Step 2: 1d</span>
+</div>
+<span class="text-emerald-400 font-label-sm font-semibold">Passed</span>
+</div>
+<div class="relative flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-400 ring-4 ring-surface-container -ml-4 z-10"></span>
+<span class="text-on-surface font-medium">Step 3: 2d</span>
+</div>
+<span class="text-rose-400 font-label-sm font-semibold">Failed / Reset</span>
+</div>
+<div class="relative flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container ring-4 ring-surface-container -ml-4 z-10"></span>
+<span class="text-secondary font-semibold">Step 4: 4d (Current)</span>
+</div>
+<span class="text-secondary font-label-sm font-mono font-medium">Tomorrow, 09:30</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Linguistic Collocations</span>
+<div class="flex flex-col gap-1.5 bg-surface-container p-space-sm rounded-lg font-body-sm text-body-sm">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">bookmark</span>
+<div>
+<span class="text-on-surface font-semibold font-mono">das Vorurteil, -e</span>
+<span class="text-outline mx-1">•</span>
+<span class="text-on-surface-variant">prejudice, preconception, bias</span>
+</div>
+</div>
+<div class="flex items-start gap-2 pt-1">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">bookmark</span>
+<div>
+<span class="text-on-surface font-semibold font-mono">abbauen (sep.)</span>
+<span class="text-outline mx-1">•</span>
+<span class="text-on-surface-variant">to dismantle, eliminate, degrade</span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs pt-space-xs">
+<button class="flex-1 flex items-center justify-center gap-1.5 py-2 px-space-md bg-primary-container hover:bg-inverse-primary text-on-primary-container rounded-lg font-label-md text-label-md font-semibold transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+<span>Edit Sentence</span>
+</button>
+<button class="flex items-center justify-center gap-1 py-2 px-space-sm bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg font-label-md text-label-md transition-colors shadow-sm" title="Add to Custom Deck" type="button">
+<span class="material-symbols-outlined text-[18px]">playlist_add</span>
+<span>Deck</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container hover:bg-rose-950/40 text-on-surface-variant hover:text-rose-400 transition-colors" title="Delete Sentence" type="button">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

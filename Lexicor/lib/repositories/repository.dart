@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 
+typedef Repository = SupabaseRepository;
+
 class SupabaseRepository {
   final _client = Supabase.instance.client;
 
@@ -25,7 +27,7 @@ class SupabaseRepository {
     if (userId == null) throw Exception('Not logged in');
     
     final res = await _client.from('users').select().eq('id', userId).single();
-    return res as Map<String, dynamic>;
+    return res;
   }
 
   Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
@@ -43,7 +45,7 @@ class SupabaseRepository {
     return sentences;
   }
 
-  Future<List<Sentence>> getAllSentences(String targetLanguage) async {
+  Future<List<Sentence>> getAllSentences([String targetLanguage = 'de']) async {
     final island = await getOrCreateDefaultIsland(targetLanguage);
     final data = await _client.from('sentences')
         .select()

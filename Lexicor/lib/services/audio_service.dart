@@ -7,6 +7,7 @@ class AudioService {
   
   final FlutterTts _flutterTts = FlutterTts();
   bool _isPlaying = false;
+  bool get isPlaying => _isPlaying;
   
   AudioService._internal();
 
@@ -44,6 +45,8 @@ class AudioService {
       _isPlaying = false;
     }
   }
+
+  Future<void> playAudio(String text, [String langCode = 'de']) => speak(text, langCode);
 
   Future<void> stop() async {
     await _flutterTts.stop();
