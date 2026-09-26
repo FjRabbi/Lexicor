@@ -27,6 +27,7 @@ class Sentence {
   final int repetitions;
   final int intervalDays;
   final double easeFactor;
+  final DateTime? nextReviewDate;
 
   // Getters for design compatibility
   String get targetText => originalText;
@@ -42,6 +43,7 @@ class Sentence {
     this.repetitions = 0,
     this.intervalDays = 0,
     this.easeFactor = 2.5,
+    this.nextReviewDate,
   });
 
   factory Sentence.fromJson(Map<String, dynamic> json) {
@@ -54,6 +56,9 @@ class Sentence {
       repetitions: json['repetitions'] ?? 0,
       intervalDays: json['interval_days'] ?? 0,
       easeFactor: (json['ease_factor'] ?? 2.5).toDouble(),
+      nextReviewDate: json['next_review_date'] != null 
+          ? DateTime.parse(json['next_review_date']) 
+          : null,
     );
   }
 }

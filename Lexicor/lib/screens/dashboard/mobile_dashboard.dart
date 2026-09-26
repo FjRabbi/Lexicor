@@ -7,6 +7,8 @@ import '../../widgets/executive_button.dart';
 import '../../repositories/repository.dart';
 import '../../models/models.dart';
 import 'dart:math' as math;
+import '../review/mobile_review.dart';
+
 
 class MobileDashboard extends StatefulWidget {
   final String currentLanguage;
@@ -22,9 +24,12 @@ class _MobileDashboardState extends State<MobileDashboard> {
   UserProfile? _profile;
   bool _isLoading = true;
   
-  // Computed dummy values for the UI
-  final int _cardsReviewedToday = 21;
   final int _dailyGoal = 30;
+
+  int _totalVocab = 0;
+  int _dueForReview = 0;
+  int _mastered = 0;
+  String? _errorMsg;
 
   @override
   void initState() {
@@ -41,25 +46,69 @@ class _MobileDashboardState extends State<MobileDashboard> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMsg = null;
+    });
     try {
       final profile = await _repo.getUserProfile();
+      final sentences = await _repo.getAllSentences(widget.currentLanguage);
+      
+      final now = DateTime.now();
+      int dueCount = 0;
+      int masteredCount = 0;
+      
+      for (final s in sentences) {
+        if (s.nextReviewDate == null || s.nextReviewDate!.isBefore(now)) {
+          dueCount++;
+        }
+        if (s.intervalDays > 21 || s.repetitions > 5) {
+          masteredCount++;
+        }
+      }
+
       setState(() {
         _profile = UserProfile.fromJson(profile);
+        _totalVocab = sentences.length;
+        _dueForReview = dueCount;
+        _mastered = masteredCount;
         _isLoading = false;
       });
-    } catch (e) {
-      setState(() => _isLoading = false);
+    } catch (e, st) {
+      print('Dashboard Load Error: $e\n$st');
+      setState(() {
+        _isLoading = false;
+        _errorMsg = e.toString();
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      );
+    }
+
+    if (_errorMsg != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Text('Error loading dashboard:\n$_errorMsg', 
+            style: AppTypography.bodyLg.copyWith(color: AppColors.error),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
     }
 
     final int streak = _profile?.streakCount ?? 0;
+    final int cardsReviewed = _profile?.cardsReviewedToday ?? 0;
+    final String retentionStr = _totalVocab > 0 
+        ? '${(_mastered / _totalVocab * 100).toStringAsFixed(1)}%' 
+        : '0.0%';
     
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -96,22 +145,19 @@ class _MobileDashboardState extends State<MobileDashboard> {
                         ),
                         Text(
                           'Peak Retention Rate',
-                          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.labelSm.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceHighest,
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(4),
+                      color: AppColors.cyanLight.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.cyanLight.withValues(alpha: 0.2)),
                     ),
-                    child: Text(
-                      '+1.2x Multiplier',
-                      style: AppTypography.labelSm.copyWith(color: AppColors.cyanMuted),
-                    ),
+                    child: Text('+1.2x Multiplier', style: AppTypography.labelSm.copyWith(color: AppColors.cyanLight, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -121,62 +167,55 @@ class _MobileDashboardState extends State<MobileDashboard> {
             // Daily Goal Circular Gauge
             CockpitCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('DAILY GOAL', style: AppTypography.labelSm.copyWith(color: AppColors.textPrimary)),
-                      Text('${((_cardsReviewedToday / _dailyGoal) * 100).toInt()}% COMPLETED', 
-                        style: AppTypography.labelSm.copyWith(color: AppColors.cyan)),
+                      Text('DAILY GOAL', style: AppTypography.labelSm.copyWith(color: Colors.white, letterSpacing: 0.5)),
+                      Text('${(cardsReviewed / _dailyGoal * 100).clamp(0, 100).toInt()}% COMPLETED', style: AppTypography.labelSm.copyWith(color: AppColors.cyan)),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  Center(
-                    child: SizedBox(
-                      width: 176,
-                      height: 176,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CustomPaint(
-                            painter: _GaugePainter(
-                              progress: (_cardsReviewedToday / _dailyGoal).clamp(0.0, 1.0),
-                            ),
-                          ),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('$_cardsReviewedToday', style: AppTypography.displayLgMobile),
-                              Text('/ $_dailyGoal CARDS', style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary)),
-                              const SizedBox(height: 4),
-                              Text('${_dailyGoal - _cardsReviewedToday} Remaining', style: AppTypography.labelSm.copyWith(color: AppColors.cyan)),
-                            ],
-                          ),
-                        ],
+                  SizedBox(
+                    height: 176,
+                    width: 176,
+                    child: CustomPaint(
+                      painter: _GaugePainter(progress: cardsReviewed / _dailyGoal),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('$cardsReviewed', style: AppTypography.displayLgMobile.copyWith(height: 1.0)),
+                            const SizedBox(height: 4),
+                            Text('/ $_dailyGoal CARDS', style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary)),
+                            const SizedBox(height: 4),
+                            Text('${math.max(0, _dailyGoal - cardsReviewed)} Remaining', style: AppTypography.labelSm.copyWith(color: AppColors.cyan)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  // Nested weekly progress calendar in bordered container
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainer,
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'WEEKLY PROGRESS • 7 / 7 SESSIONS',
-                          style: AppTypography.labelSm.copyWith(color: AppColors.textSecondary),
-                          textAlign: TextAlign.center,
+                  const SizedBox(height: 32),
+                  // Weekly inline calendar
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(7, (index) {
+                      // simple mock for the calendar
+                      final isToday = index == 3;
+                      final isPast = index < 3;
+                      return Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: isPast ? AppColors.primary : AppColors.surfaceHigh,
+                          border: isToday ? Border.all(color: AppColors.cyan, width: 1.5) : null,
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(height: 10),
-                        _buildWeeklyCalendar(),
-                      ],
-                    ),
+                        child: isPast 
+                            ? const Icon(Icons.check, size: 16, color: Colors.white)
+                            : (isToday ? Center(child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.cyan, shape: BoxShape.circle))) : null),
+                      );
+                    }),
                   ),
                 ],
               ),
@@ -188,9 +227,9 @@ class _MobileDashboardState extends State<MobileDashboard> {
               children: [
                 Expanded(
                   child: MetricTile(
-                    title: 'NEW VOCAB',
-                    value: '38',
-                    delta: '+6',
+                    title: 'DUE VOCAB',
+                    value: '$_dueForReview',
+                    delta: null,
                     deltaPositive: true,
                     subtitle: 'Review Queue',
                   ),
@@ -199,17 +238,17 @@ class _MobileDashboardState extends State<MobileDashboard> {
                 Expanded(
                   child: MetricTile(
                     title: 'RETENTION',
-                    value: '94.2%',
-                    subtitle: '30d Accuracy',
+                    value: retentionStr,
+                    subtitle: 'Accuracy',
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: MetricTile(
-                    title: 'PRACTICE TIME',
-                    value: '18m',
-                    delta: '/25m',
-                    subtitle: 'Daily Target',
+                    title: 'TOTAL',
+                    value: '$_totalVocab',
+                    delta: null,
+                    subtitle: 'Library Size',
                   ),
                 ),
               ],
@@ -228,32 +267,37 @@ class _MobileDashboardState extends State<MobileDashboard> {
                       Row(
                         children: [
                           Text('Change Deck', style: AppTypography.labelSm.copyWith(color: AppColors.cyanMuted)),
-                          const Icon(Icons.chevron_right, size: 16, color: AppColors.cyanMuted),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.swap_horiz, size: 14, color: AppColors.cyanMuted),
                         ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainer,
+                      color: AppColors.surfaceLow,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: Row(
                       children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.menu_book, color: AppColors.primary, size: 20),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '${widget.currentLanguage} B2 Mastery',
-                                style: AppTypography.bodySm.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              Text('German - General', style: AppTypography.labelLg),
                               const SizedBox(height: 2),
                               Text(
                                 'Corporate negotiations & international commerce',
@@ -287,7 +331,13 @@ class _MobileDashboardState extends State<MobileDashboard> {
             
             // Primary Action Button
             ExecutiveButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => MobileReview(currentLanguage: widget.currentLanguage),
+                  ),
+                );
+              },
               icon: Icons.play_arrow,
               label: "Start Today's Review",
             ),
@@ -295,67 +345,6 @@ class _MobileDashboardState extends State<MobileDashboard> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildWeeklyCalendar() {
-    final days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    // Mock status: 0=future, 1=completed, 2=today
-    final statuses = [1, 1, 1, 1, 2, 0, 0];
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(7, (index) {
-        final status = statuses[index];
-        final isToday = status == 2;
-        final isDone = status == 1;
-        final labelColor = isToday ? AppColors.cyanMuted : AppColors.onSurfaceMuted;
-        return Column(
-          children: [
-            Text(
-              days[index],
-              style: AppTypography.labelSm.copyWith(
-                color: labelColor,
-                fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: isDone
-                    ? AppColors.primary
-                    : isToday
-                        ? AppColors.surfaceHighest
-                        : AppColors.surfaceHigh,
-                border: Border.all(
-                  color: isToday
-                      ? AppColors.cyanMuted.withValues(alpha: 0.5)
-                      : isDone
-                          ? Colors.transparent
-                          : AppColors.border,
-                ),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: isDone
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
-                  : isToday
-                      ? Center(
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: AppColors.cyanMuted,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        )
-                      : null,
-            ),
-          ],
-        );
-      }),
     );
   }
 }

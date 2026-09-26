@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/cockpit_card.dart';
+import '../../widgets/executive_button.dart';
 import '../../repositories/repository.dart';
 import '../../models/models.dart';
 import '../../services/audio_service.dart';
@@ -65,8 +66,16 @@ class _MobileReviewState extends State<MobileReview> {
   void _handleReview(bool isEasy) {
     if (_currentIndex >= _sentences.length) return;
     
-    // In a real app, you would log the review to the repository
-    // _repo.logReview(sentence.id, isEasy, ...);
+    final sentence = _sentences[_currentIndex];
+    
+    // Log the review to the repository (SM-2 logic)
+    _repo.logReview(
+      sentence.id, 
+      isEasy, 
+      sentence.repetitions, 
+      sentence.easeFactor, 
+      sentence.intervalDays
+    );
     
     setState(() {
       _currentIndex++;
@@ -88,7 +97,19 @@ class _MobileReviewState extends State<MobileReview> {
       return Scaffold(
         backgroundColor: AppColors.background,
         body: Center(
-          child: Text('All caught up!', style: AppTypography.headlineMedium),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('All caught up!', style: AppTypography.headlineMedium.copyWith(color: Colors.white)),
+              const SizedBox(height: 16),
+              ExecutiveButton(
+                label: 'Back to Dashboard',
+                onPressed: () => Navigator.of(context).pop(),
+                isSecondary: true,
+                expanded: false,
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -110,9 +131,20 @@ class _MobileReviewState extends State<MobileReview> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${_currentIndex + 1} / ${_sentences.length} cards • ${progress.toStringAsFixed(0)}% completed',
-                        style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
+                      Row(
+                        children: [
+                          if (Navigator.canPop(context)) ...[
+                            GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: const Icon(Icons.close, size: 20, color: AppColors.textSecondary),
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Text(
+                            '${_currentIndex + 1} / ${_sentences.length} cards • ${progress.toStringAsFixed(0)}% completed',
+                            style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
+                          ),
+                        ],
                       ),
                       Row(
                         children: [
@@ -218,7 +250,11 @@ class _MobileReviewState extends State<MobileReview> {
                   },
                   child: Transform.translate(
                     offset: Offset(_swipeOffset, 0),
-                    child: Container(
+                    child: Transform.rotate(
+                      angle: _swipeOffset * 0.002,
+                      child: Stack(
+                        children: [
+                          Container(
                       constraints: const BoxConstraints(minHeight: 460),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
@@ -357,6 +393,31 @@ class _MobileReviewState extends State<MobileReview> {
                         ],
                       ),
                     ),
+                    Positioned.fill(
+                            child: Opacity(
+                              opacity: (_swipeOffset / 150).clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.success.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: Opacity(
+                              opacity: (-_swipeOffset / 150).clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.error.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -368,3 +429,4 @@ class _MobileReviewState extends State<MobileReview> {
     );
   }
 }
+

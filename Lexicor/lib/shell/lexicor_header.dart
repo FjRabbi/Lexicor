@@ -90,53 +90,9 @@ class LexicorHeader extends StatelessWidget {
     return Row(
       children: [
         // Deck switcher
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLow,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // German flag
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: SizedBox(
-                  width: 20,
-                  height: 14,
-                  child: Column(
-                    children: [
-                      Expanded(child: Container(color: const Color(0xFF000000))),
-                      Expanded(child: Container(color: const Color(0xFFDD0000))),
-                      Expanded(child: Container(color: const Color(0xFFFFCE00))),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'German B2 Mastery',
-                style: AppTypography.labelLg,
-              ),
-              const SizedBox(width: 6),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.cyan,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.expand_more,
-                size: 18,
-                color: AppColors.onSurfaceVariant,
-              ),
-            ],
-          ),
+        LanguageSelector(
+          currentLanguage: currentLanguage,
+          onChanged: onLanguageChanged,
         ),
         const Spacer(),
         // Weekly target badge
@@ -159,25 +115,6 @@ class LexicorHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 16),
-        // User profile monogram
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceHigh,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            'AV',
-            style: AppTypography.labelSm.copyWith(
-              color: AppColors.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
           ),
         ),
       ],

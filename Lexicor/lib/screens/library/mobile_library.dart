@@ -5,6 +5,7 @@ import '../../widgets/cockpit_card.dart';
 import '../../widgets/status_pill.dart';
 import '../../repositories/repository.dart';
 import '../../models/models.dart';
+import '../../widgets/add_sentence_dialog.dart';
 
 class MobileLibrary extends StatefulWidget {
   final String currentLanguage;
@@ -20,6 +21,7 @@ class _MobileLibraryState extends State<MobileLibrary> {
   List<Sentence> _filteredSentences = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _activeFilter = 'All';
 
   @override
   void initState() {
@@ -51,10 +53,20 @@ class _MobileLibraryState extends State<MobileLibrary> {
   }
 
   void _filterSentences() {
+    List<Sentence> list = _sentences;
+    if (_activeFilter != 'All') {
+      list = list.where((s) {
+        if (_activeFilter == 'Mastered') return s.intervalDays > 21 || s.repetitions > 5;
+        if (_activeFilter == 'Learning') return s.repetitions > 0 && s.intervalDays <= 21;
+        if (_activeFilter == 'Needs Review') return s.repetitions == 0;
+        return true;
+      }).toList();
+    }
+    
     if (_searchQuery.isEmpty) {
-      _filteredSentences = _sentences;
+      _filteredSentences = list;
     } else {
-      _filteredSentences = _sentences.where((s) {
+      _filteredSentences = list.where((s) {
         return s.targetText.toLowerCase().contains(_searchQuery.toLowerCase()) ||
                s.englishText.toLowerCase().contains(_searchQuery.toLowerCase());
       }).toList();
@@ -70,6 +82,19 @@ class _MobileLibraryState extends State<MobileLibrary> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final result = await showDialog(
+            context: context,
+            builder: (context) => AddSentenceDialog(currentLanguage: widget.currentLanguage),
+          );
+          if (result == true) {
+            _loadSentences();
+          }
+        },
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -147,11 +172,11 @@ class _MobileLibraryState extends State<MobileLibrary> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildFilterChip('All', true, count: _sentences.length),
-                  _buildFilterChip('Mastered', false, dotColor: AppColors.emerald),
-                  _buildFilterChip('Learning', false, dotColor: AppColors.amber),
-                  _buildFilterChip('Workplace', false, icon: Icons.work_outline),
-                  _buildFilterChip('Needs Review', false, dotColor: AppColors.error),
+                  _buildFilterChip('All', count: _sentences.length),
+                  _buildFilterChip('Mastered', dotColor: AppColors.emerald),
+                  _buildFilterChip('Learning', dotColor: AppColors.amber),
+                  _buildFilterChip('Workplace', icon: Icons.work_outline),
+                  _buildFilterChip('Needs Review', dotColor: AppColors.error),
                 ],
               ),
             ),
@@ -307,48 +332,58 @@ class _MobileLibraryState extends State<MobileLibrary> {
     );
   }
 
-  Widget _buildFilterChip(String label, bool isActive, {int? count, Color? dotColor, IconData? icon}) {
-    return Container(
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: isActive ? AppColors.primary : AppColors.surfaceLow,
-        borderRadius: BorderRadius.circular(4),
-        border: isActive ? null : Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          if (dotColor != null) ...[
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-          ],
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: isActive ? Colors.white : AppColors.textSecondary),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: AppTypography.labelLg.copyWith(
-              color: isActive ? Colors.white : AppColors.textPrimary,
-            ),
-          ),
-          if (count != null) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: isActive ? Colors.white.withValues(alpha: 0.2) : AppColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(4),
+  Widget _buildFilterChip(String label, {int? count, Color? dotColor, IconData? icon}) {
+    final isActive = _activeFilter == label;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _activeFilter = label;
+          _filterSentences();
+        });
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.primary : AppColors.surfaceLow,
+          borderRadius: BorderRadius.circular(4),
+          border: isActive ? null : Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            if (dotColor != null) ...[
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+            ],
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: isActive ? Colors.white : AppColors.textSecondary),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: AppTypography.labelLg.copyWith(
+                color: isActive ? Colors.white : AppColors.textPrimary,
               ),
-              child: Text(
-                count.toString(),
-                style: AppTypography.labelSm.copyWith(
-                  color: isActive ? Colors.white : AppColors.textSecondary,
+            ),
+            if (count != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isActive ? Colors.white.withValues(alpha: 0.2) : AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  count.toString(),
+                  style: AppTypography.labelSm.copyWith(
+                    color: isActive ? Colors.white : AppColors.textSecondary,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

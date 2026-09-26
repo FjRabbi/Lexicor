@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Web-only persistent left rail navigation (256px).
 ///
@@ -132,6 +133,44 @@ class LexicorSidebar extends StatelessWidget {
 
           const Spacer(),
 
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () async {
+                  await Supabase.instance.client.auth.signOut();
+                },
+                hoverColor: AppColors.surfaceContainer,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.logout,
+                        size: 20,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Logout',
+                        style: AppTypography.labelLg.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
           // ── Sync status footer ───────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -176,3 +215,5 @@ class _SidebarItem {
   final String label;
   const _SidebarItem({required this.icon, required this.label});
 }
+
+

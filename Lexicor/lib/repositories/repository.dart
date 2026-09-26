@@ -26,17 +26,26 @@ class SupabaseRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw Exception('Not logged in');
     
+    await ensureUserRecordExists();
+    
     final res = await _client.from('users').select().eq('id', userId).single();
     return res;
   }
 
   Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
-    final island = await getOrCreateDefaultIsland(targetLanguage);
-    
-    // Fetch sentences where next_review_date is in the past OR null
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    // Fetch all island IDs for the user
+    final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
+    final islandIds = (islandRes as List).map((i) => i['id'] as String).toList();
+
+    if (islandIds.isEmpty) return [];
+
+    // Fetch sentences across ALL islands for this user (acting as a universal pool for UI testing)
     final data = await _client.from('sentences')
         .select()
-        .eq('island_id', island.id)
+        .inFilter('island_id', islandIds)
         .or('next_review_date.lte.${DateTime.now().toIso8601String()},next_review_date.is.null')
         .limit(30);
     
@@ -46,10 +55,17 @@ class SupabaseRepository {
   }
 
   Future<List<Sentence>> getAllSentences([String targetLanguage = 'de']) async {
-    final island = await getOrCreateDefaultIsland(targetLanguage);
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
+    final islandIds = (islandRes as List).map((i) => i['id'] as String).toList();
+
+    if (islandIds.isEmpty) return [];
+
     final data = await _client.from('sentences')
         .select()
-        .eq('island_id', island.id)
+        .inFilter('island_id', islandIds)
         .order('created_at', ascending: false);
     return (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
   }

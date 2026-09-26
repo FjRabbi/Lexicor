@@ -254,14 +254,20 @@ class _MobileReaderState extends State<MobileReader> {
                     ),
                   ),
                   Center(
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
+                    child: GestureDetector(
+                      onTap: () {
+                        // Play full audio mock
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.play_arrow, color: Colors.white),
                       ),
-                      child: const Icon(Icons.play_arrow, color: Colors.white),
                     ),
                   ),
                   Positioned(
@@ -601,14 +607,25 @@ class _MobileReaderState extends State<MobileReader> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+          GestureDetector(
+            onTap: () {
+              // Mock audio playback
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Playing audio for "$term"...'),
+                backgroundColor: AppColors.primary,
+                duration: const Duration(seconds: 1),
+              ));
+            },
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.volume_up, size: 16, color: AppColors.primary),
             ),
-            child: const Icon(Icons.volume_up, size: 16, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(

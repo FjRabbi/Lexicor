@@ -69,6 +69,7 @@ class ExecutiveButton extends StatelessWidget {
     final config = _variantConfig(variant);
     return GestureDetector(
       onTap: isLoading ? null : onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
         width: expanded ? double.infinity : null,
         height: height,

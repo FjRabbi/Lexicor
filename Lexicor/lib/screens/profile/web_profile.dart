@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../widgets/executive_button.dart';
 import '../../repositories/repository.dart';
 import '../../models/models.dart';
@@ -262,6 +263,22 @@ class _WebProfileState extends State<WebProfile> {
           _buildConfigItem(Icons.memory, AppColors.primaryTint, 'Spaced Repetition', 'FSRS v4.5 configuration', trailingText: 'Active'),
           const Divider(color: AppColors.border, height: 1),
           _buildConfigItem(Icons.notifications_active, AppColors.onSurfaceVariant, 'Notifications', 'Manage daily reminders'),
+          const Divider(color: AppColors.border, height: 1),
+          ListTile(
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Icon(Icons.logout, color: AppColors.errorMuted),
+            ),
+            title: Text('Sign Out', style: AppTypography.labelLg.copyWith(color: AppColors.errorMuted)),
+            subtitle: Text('Log out of your account', style: AppTypography.bodySm.copyWith(color: AppColors.textMuted)),
+            onTap: () { Supabase.instance.client.auth.signOut(); },
+          ),
         ],
       ),
     );
@@ -302,3 +319,5 @@ class _WebProfileState extends State<WebProfile> {
     );
   }
 }
+
+

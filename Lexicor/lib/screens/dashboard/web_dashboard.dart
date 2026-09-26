@@ -6,6 +6,7 @@ import '../../widgets/status_pill.dart';
 import '../../widgets/executive_button.dart';
 import '../../repositories/repository.dart';
 import '../../models/models.dart';
+import '../review/web_review.dart';
 
 class WebDashboard extends StatefulWidget {
   final String currentLanguage;
@@ -20,6 +21,12 @@ class _WebDashboardState extends State<WebDashboard> {
   final SupabaseRepository _repo = SupabaseRepository();
   UserProfile? _profile;
   bool _isLoading = true;
+
+  int _totalVocab = 0;
+  int _dueForReview = 0;
+  int _mastered = 0;
+  List<Sentence> _sentences = [];
+  String? _errorMsg;
 
   @override
   void initState() {
@@ -36,25 +43,69 @@ class _WebDashboardState extends State<WebDashboard> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMsg = null;
+    });
     try {
       final profile = await _repo.getUserProfile();
+      final sentences = await _repo.getAllSentences(widget.currentLanguage);
+      
+      final now = DateTime.now();
+      int dueCount = 0;
+      int masteredCount = 0;
+      
+      for (final s in sentences) {
+        if (s.nextReviewDate == null || s.nextReviewDate!.isBefore(now)) {
+          dueCount++;
+        }
+        if (s.intervalDays > 21 || s.repetitions > 5) {
+          masteredCount++;
+        }
+      }
+
       setState(() {
         _profile = UserProfile.fromJson(profile);
+        _totalVocab = sentences.length;
+        _dueForReview = dueCount;
+        _mastered = masteredCount;
+        _sentences = sentences;
         _isLoading = false;
       });
-    } catch (e) {
-      setState(() => _isLoading = false);
+    } catch (e, st) {
+      print('Dashboard Load Error: $e\n$st');
+      setState(() {
+        _isLoading = false;
+        _errorMsg = e.toString();
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      );
+    }
+
+    if (_errorMsg != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Text('Error loading dashboard:\n$_errorMsg', 
+            style: AppTypography.bodyLg.copyWith(color: AppColors.error),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
     }
 
     final int streak = _profile?.streakCount ?? 0;
+    final String retentionStr = _totalVocab > 0 
+        ? '${(_mastered / _totalVocab * 100).toStringAsFixed(1)}%' 
+        : '0.0%';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -76,36 +127,36 @@ class _WebDashboardState extends State<WebDashboard> {
                       title: 'Current Streak',
                       value: '$streak',
                       unit: 'DAYS',
-                      subtitle: '+3 this week',
+                      subtitle: 'Keep it up!',
                       icon: Icons.local_fire_department,
                       tint: Colors.amber,
                     ),
                     _buildMetricCard(
                       width: cardWidth,
                       title: 'Due for Review',
-                      value: '68',
+                      value: '$_dueForReview',
                       unit: 'ITEMS',
-                      subtitle: 'Est. 14 mins',
+                      subtitle: 'Target Practice',
                       icon: Icons.layers,
                       tint: AppColors.primary,
                     ),
                     _buildMetricCard(
                       width: cardWidth,
-                      title: 'Retention Rate',
-                      value: '94.8%',
-                      unit: 'Target 95%',
-                      subtitle: '+0.4%',
+                      title: 'Mastered',
+                      value: retentionStr,
+                      unit: '$_mastered / $_totalVocab',
+                      subtitle: 'Vocabulary',
                       icon: Icons.pie_chart,
                       tint: AppColors.success,
                     ),
                     _buildMetricCard(
                       width: cardWidth,
                       title: 'Total Vocabulary',
-                      value: '3,420',
+                      value: '$_totalVocab',
                       unit: 'WORDS',
-                      subtitle: '68% Target',
+                      subtitle: 'In your library',
                       icon: Icons.book,
-                      tint: AppColors.cyanMuted,
+                      tint: AppColors.cyan,
                     ),
                   ],
                 );
@@ -140,7 +191,14 @@ class _WebDashboardState extends State<WebDashboard> {
                         Row(
                           children: [
                             ExecutiveButton(
-                              onPressed: () {},
+                              expanded: false,
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => WebReview(currentLanguage: widget.currentLanguage),
+                                  ),
+                                );
+                              },
                               icon: Icons.play_arrow,
                               label: "Start Today's Review",
                             ),
@@ -190,14 +248,17 @@ class _WebDashboardState extends State<WebDashboard> {
                         Text('16-Week Activity', style: AppTypography.headingSm),
                         const SizedBox(height: 24),
                         SizedBox(
+                          width: double.infinity,
                           height: 120,
                           child: CustomPaint(
                             painter: _HeatmapPainter(),
                           ),
                         ),
                         const SizedBox(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          runSpacing: 8,
+                          spacing: 8,
                           children: [
                             Text('892 Total Reviews', style: AppTypography.labelSm.copyWith(color: AppColors.textSecondary)),
                             Text('Daily Average 1.8s', style: AppTypography.labelSm.copyWith(color: AppColors.textSecondary)),
@@ -282,11 +343,24 @@ class _WebDashboardState extends State<WebDashboard> {
                                 const SizedBox.shrink(),
                               ],
                             ),
-                            _buildTableRow('der Flughafen', 'the airport', 'Due', 'primary'),
-                            _buildTableRow('entscheiden', 'to decide', 'Lapsed', 'error'),
-                            _buildTableRow('die Verantwortung', 'the responsibility', 'Learning', 'warning'),
-                            _buildTableRow('wahrscheinlich', 'probably', 'Due', 'primary'),
-                            _buildTableRow('das Unternehmen', 'the enterprise', 'Due', 'primary'),
+                            if (_sentences.isEmpty)
+                              TableRow(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 24.0),
+                                    child: Text('No sentences added yet', style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                                  ),
+                                  const SizedBox.shrink(),
+                                  const SizedBox.shrink(),
+                                  const SizedBox.shrink(),
+                                ],
+                              ),
+                            ..._sentences.take(5).map((s) {
+                              final isDue = s.nextReviewDate == null || s.nextReviewDate!.isBefore(DateTime.now());
+                              final statusLabel = isDue ? 'Due' : (s.intervalDays > 21 ? 'Mastered' : 'Learning');
+                              final statusColor = isDue ? 'primary' : (s.intervalDays > 21 ? 'success' : 'warning');
+                              return _buildTableRow(s.originalText, s.translatedText, statusLabel, statusColor);
+                            }),
                           ],
                         ),
                       ],
@@ -332,12 +406,11 @@ class _WebDashboardState extends State<WebDashboard> {
                 children: [
                   Text(title, style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
                     children: [
                       Text(value, style: AppTypography.headingLg),
-                      const SizedBox(width: 4),
                       Text(unit, style: AppTypography.labelSm.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),

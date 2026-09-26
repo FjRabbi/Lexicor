@@ -75,8 +75,16 @@ class _WebReviewState extends State<WebReview> {
   void _handleReview(bool isEasy) {
     if (_currentIndex >= _sentences.length) return;
     
-    // Log review
-    // _repo.logReview(sentence.id, isEasy, ...);
+    final sentence = _sentences[_currentIndex];
+    
+    // Log the review to the repository (SM-2 logic)
+    _repo.logReview(
+      sentence.id, 
+      isEasy, 
+      sentence.repetitions, 
+      sentence.easeFactor, 
+      sentence.intervalDays
+    );
     
     setState(() {
       _currentIndex++;
@@ -148,7 +156,18 @@ class _WebReviewState extends State<WebReview> {
       return Scaffold(
         backgroundColor: AppColors.background,
         body: Center(
-          child: Text('All caught up!', style: AppTypography.headlineMedium),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('All caught up!', style: AppTypography.headlineMedium.copyWith(color: Colors.white)),
+              const SizedBox(height: 16),
+              ExecutiveButton(
+                label: 'Back to Dashboard',
+                onPressed: () => Navigator.of(context).pop(),
+                isSecondary: true,
+              )
+            ],
+          ),
         ),
       );
     }
