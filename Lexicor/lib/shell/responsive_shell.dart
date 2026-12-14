@@ -49,6 +49,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
 
   Future<void> _onLanguageChanged(String? newLang) async {
     if (newLang == null) return;
+    await AudioService().stop();
     final normalized = newLang.toLowerCase();
     setState(() => _currentLanguage = normalized);
     await _repo.updateLearningLanguage(normalized);

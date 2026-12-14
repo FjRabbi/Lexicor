@@ -9,6 +9,9 @@ class SupabaseRepository {
   final _client = Supabase.instance.client;
   final _translator = TranslationService();
 
+  /// Per-language lock so concurrent sync calls never insert duplicate sentences.
+  static final Map<String, Future<void>> _inFlightSyncs = {};
+
   Future<void> ensureUserRecordExists() async {
     final user = _client.auth.currentUser;
     if (user == null) return;
@@ -43,43 +46,69 @@ class SupabaseRepository {
     return res;
   }
 
-  Future<void> _syncUniversalLibrary(String targetLanguage) async {
+  Future<void> _syncUniversalLibrary(String targetLanguage) {
+    final targetLang = LanguageInfo.fromCode(targetLanguage).code;
+    final existing = _inFlightSyncs[targetLang];
+    if (existing != null) return existing;
+
+    final future = _runSyncUniversalLibrary(targetLang).whenComplete(() {
+      _inFlightSyncs.remove(targetLang);
+    });
+    _inFlightSyncs[targetLang] = future;
+    return future;
+  }
+
+  Future<void> _runSyncUniversalLibrary(String targetLang) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
-    final targetInfo = LanguageInfo.fromCode(targetLanguage);
-    final targetLang = targetInfo.code;
 
     // 1. Get ALL sentences across ALL islands to build universal concept dictionary
     final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
     final allIslandIds = (islandRes as List).map((i) => i['id'] as String).toList();
     if (allIslandIds.isEmpty) return;
 
-    final allSentencesData = await _client.from('sentences').select('translated_text').inFilter('island_id', allIslandIds);
-    final Set<String> universalEnglishConcepts = {};
+    final allSentencesData = await _client
+        .from('sentences')
+        .select('translated_text')
+        .inFilter('island_id', allIslandIds);
+
+    // Map normalized English concept -> canonical English string (prevents punctuation/case dupes)
+    final Map<String, String> universalConcepts = {};
     for (var row in allSentencesData) {
-      final txt = row['translated_text'] as String?;
-      if (txt != null && txt.trim().isNotEmpty) {
-        universalEnglishConcepts.add(txt.trim());
+      final txt = (row['translated_text'] as String?)?.trim() ?? '';
+      final norm = _normalizeForDedup(txt);
+      if (norm.isNotEmpty) {
+        universalConcepts.putIfAbsent(norm, () => txt);
       }
     }
 
     // 2. Get target island
     final targetIsland = await getOrCreateDefaultIsland(targetLang);
 
-    // 3. Get sentences in target island (heal untranslated rows & backfill missing pronunciation)
+    // 3. Get sentences in target island (dedupe existing, heal untranslated & backfill pronunciation)
     final targetSentencesData = await _client
         .from('sentences')
         .select('id, original_text, translated_text, audio_url')
-        .eq('island_id', targetIsland.id);
-    final Set<String> targetEnglishConcepts = {};
-    final List<Future<void>> healFutures = [];
+        .eq('island_id', targetIsland.id)
+        .order('created_at', ascending: true);
+
+    final Set<String> targetNormalizedConcepts = {};
+    final List<Future<void>> maintenanceFutures = [];
 
     for (var row in targetSentencesData) {
+      final rowId = row['id'] as String;
       final orig = (row['original_text'] as String?)?.trim() ?? '';
       final trans = (row['translated_text'] as String?)?.trim() ?? '';
       final audioUrl = (row['audio_url'] as String?)?.trim() ?? '';
-      if (trans.isNotEmpty) {
-        targetEnglishConcepts.add(trans);
+      final normTrans = _normalizeForDedup(trans);
+
+      // Remove any duplicate rows that may already exist in this island
+      if (normTrans.isNotEmpty && targetNormalizedConcepts.contains(normTrans)) {
+        maintenanceFutures.add(_client.from('sentences').delete().eq('id', rowId));
+        continue;
+      }
+      if (normTrans.isNotEmpty) {
+        targetNormalizedConcepts.add(normTrans);
       }
 
       final needsTranslationHeal =
@@ -88,8 +117,7 @@ class SupabaseRepository {
           targetLang != 'en' && !audioUrl.startsWith('pron:') && trans.isNotEmpty;
 
       if (needsTranslationHeal || needsPronBackfill) {
-        final rowId = row['id'] as String;
-        healFutures.add(() async {
+        maintenanceFutures.add(() async {
           final res = await _translator.translate(trans, from: 'en', to: targetLang);
           if (res == null) return;
           final updates = <String, dynamic>{};
@@ -106,12 +134,14 @@ class SupabaseRepository {
       }
     }
 
-    // 4. Find missing concepts
-    final missingConcepts = universalEnglishConcepts.difference(targetEnglishConcepts);
+    // 4. Find missing concepts by normalized key
+    final missingEntries = universalConcepts.entries
+        .where((e) => !targetNormalizedConcepts.contains(e.key))
+        .toList();
 
     // 5. Translate and insert missing concepts with pronunciation
-    final insertFutures = missingConcepts.map((concept) async {
-      if (concept.isEmpty) return;
+    final insertFutures = missingEntries.map((entry) async {
+      final concept = entry.value;
       final res = await _translator.translate(concept, from: 'en', to: targetLang);
       if (res != null) {
         await _client.from('sentences').insert({
@@ -123,7 +153,7 @@ class SupabaseRepository {
       }
     });
 
-    await Future.wait([...healFutures, ...insertFutures]);
+    await Future.wait([...maintenanceFutures, ...insertFutures]);
   }
 
   /// Smart bidirectional capture: translates input in either English or [targetLanguage],

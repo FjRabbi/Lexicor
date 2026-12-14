@@ -26,6 +26,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
   final AudioService _audio = AudioService();
   final TextEditingController _captureCtrl = TextEditingController();
+  final ScrollController _captureScrollCtrl = ScrollController();
   final SpeechToText _speech = SpeechToText();
 
   List<Sentence> _sentences = [];
@@ -34,6 +35,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
   bool _isSaving = false;
   bool _isListening = false;
   bool _speechAvailable = false;
+  String _prefixBeforeMic = '';
   String _searchQuery = '';
   String _activeFilter = 'all';
 
@@ -55,6 +57,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
   @override
   void dispose() {
     _captureCtrl.dispose();
+    _captureScrollCtrl.dispose();
     _speech.stop();
     super.dispose();
   }
@@ -92,20 +95,34 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
       return;
     }
 
+    _prefixBeforeMic = _captureCtrl.text.trim();
     setState(() => _isListening = true);
     await _speech.listen(
       onResult: (result) {
-        if (mounted) {
-          setState(() {
-            _captureCtrl.text = result.recognizedWords;
-            _captureCtrl.selection = TextSelection.fromPosition(
-              TextPosition(offset: _captureCtrl.text.length),
-            );
-          });
-        }
+        if (!mounted) return;
+        final spoken = result.recognizedWords.trim();
+        final combined = _prefixBeforeMic.isEmpty
+            ? spoken
+            : (spoken.isEmpty ? _prefixBeforeMic : '$_prefixBeforeMic $spoken');
+        setState(() {
+          _captureCtrl.text = combined;
+          _captureCtrl.selection = TextSelection.fromPosition(
+            TextPosition(offset: combined.length),
+          );
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_captureScrollCtrl.hasClients) {
+            _captureScrollCtrl.jumpTo(_captureScrollCtrl.position.maxScrollExtent);
+          }
+        });
       },
-      listenFor: const Duration(seconds: 15),
-      pauseFor: const Duration(seconds: 3),
+      listenFor: const Duration(seconds: 60),
+      pauseFor: const Duration(seconds: 8),
+      listenOptions: SpeechListenOptions(
+        listenMode: ListenMode.dictation,
+        partialResults: true,
+        cancelOnError: false,
+      ),
     );
   }
 
@@ -319,22 +336,13 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Add word or sentence (English or ${langInfo.name})',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            'Auto-translates',
-                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                          ),
-                        ],
+                      Text(
+                        'Add phrase (English or ${langInfo.name})',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -343,13 +351,13 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                           Expanded(
                             child: TextField(
                               controller: _captureCtrl,
+                              scrollController: _captureScrollCtrl,
                               minLines: 1,
-                              maxLines: 4,
-                              keyboardType: TextInputType.text,
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) => _savePhrase(),
+                              maxLines: 5,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
                               decoration: InputDecoration(
-                                hintText: 'e.g. "My name is Khan" or speak with mic...',
+                                hintText: 'Type or speak a sentence...',
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 12,

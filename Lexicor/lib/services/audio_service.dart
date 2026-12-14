@@ -11,66 +11,17 @@ class AudioService {
       'https://xkavefrvdrmpjzjrldyd.supabase.co/functions/v1/tts';
 
   final FlutterTts _flutterTts = FlutterTts();
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  bool _isPlaying = false;
-  bool _initialized = false;
-  String? _lastVoiceName;
+  AudioPlayer? _audioPlayer;
+  int _playbackToken = 0;
 
-  /// Only stores FAST, locally-installed OS voices (`localService == true`).
-  /// Remote browser cloud voices (e.g. "Google Deutsch", "Google 普通话") are skipped
-  /// because they add 2-4 seconds of lag; instead those languages use our fast CORS-free TTS proxy.
-  final Map<String, Map<String, String>> _localVoices = {};
+  AudioService._internal();
 
-  bool get isPlaying => _isPlaying;
-
-  AudioService._internal() {
-    _flutterTts.setCompletionHandler(() => _isPlaying = false);
-    _flutterTts.setCancelHandler(() => _isPlaying = false);
-    _flutterTts.setErrorHandler((_) => _isPlaying = false);
-    _audioPlayer.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _isPlaying = false;
-      }
-    });
-  }
-
+  /// No-op init kept for API compatibility; audio is ready immediately.
   Future<void> init() async {
-    if (_initialized) return;
-    _initialized = true;
     try {
       await _flutterTts.setSpeechRate(kIsWeb ? 1.0 : 0.52);
       await _flutterTts.setVolume(1.0);
-      await _refreshLocalVoices();
-    } catch (e) {
-      debugPrint('AudioService init warning: $e');
-    }
-  }
-
-  Future<void> _refreshLocalVoices() async {
-    try {
-      final rawVoices = await _flutterTts.getVoices;
-      if (rawVoices is List) {
-        for (final v in rawVoices) {
-          if (v is Map) {
-            final name = v['name']?.toString() ?? '';
-            final locale = v['locale']?.toString() ?? '';
-            if (name.isEmpty || locale.isEmpty) continue;
-            final isLocal = v['localService'] == true ||
-                (!kIsWeb && !name.toLowerCase().contains('network'));
-            if (!isLocal) continue;
-            final prefix = locale.split(RegExp(r'[-_]')).first.toLowerCase();
-            _localVoices.putIfAbsent(prefix, () => {'name': name, 'locale': locale});
-          }
-        }
-      }
     } catch (_) {}
-  }
-
-  void setCompletionHandler(void Function() handler) {
-    _flutterTts.setCompletionHandler(() {
-      _isPlaying = false;
-      handler();
-    });
   }
 
   String _resolveTtsQueryLang(String langCode) {
@@ -79,53 +30,45 @@ class AudioService {
     return LanguageInfo.fromCode(normalized).translateCode;
   }
 
+  /// Speaks [text] in [langCode] reliably across ALL 12 languages + English.
+  ///
+  /// Uses a fresh AudioPlayer per request against our CORS-free cached TTS proxy
+  /// so switching languages (e.g. Arabic -> Portuguese -> Russian) NEVER replays
+  /// stale buffered audio from a previous language, and works identically on Web & Mobile.
   Future<void> speak(String text, String langCode) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
-    if (!_initialized) {
-      await init();
-    } else if (_localVoices.isEmpty) {
-      await _refreshLocalVoices();
-    }
+    final token = ++_playbackToken;
+    await stop();
+    if (token != _playbackToken) return;
 
-    final prefix = langCode.toLowerCase().split(RegExp(r'[-_]')).first;
-    final localVoice = _localVoices[prefix];
+    final tl = _resolveTtsQueryLang(langCode);
+    final clipped = trimmed.length > 200 ? trimmed.substring(0, 200) : trimmed;
+    final url =
+        '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
 
     try {
-      if (_isPlaying) {
-        await _flutterTts.stop();
-        await _audioPlayer.stop();
+      final player = AudioPlayer();
+      _audioPlayer = player;
+      await player.setUrl(url);
+      if (token != _playbackToken) {
+        await player.dispose();
+        return;
       }
-
-      if (localVoice != null) {
-        if (_lastVoiceName != localVoice['name']) {
-          await _flutterTts.setVoice(localVoice);
-          _lastVoiceName = localVoice['name'];
-        }
-        _isPlaying = true;
-        await _flutterTts.speak(trimmed);
-      } else {
-        await _speakViaProxy(trimmed, langCode);
+      await player.play();
+    } catch (e) {
+      debugPrint('Proxy TTS failed ($tl), falling back to device TTS: $e');
+      if (token != _playbackToken) return;
+      try {
+        final locale = langCode.toLowerCase() == 'en'
+            ? 'en-US'
+            : LanguageInfo.fromCode(langCode).ttsLocale;
+        await _flutterTts.setLanguage(locale);
+        await _flutterTts.speak(clipped);
+      } catch (e2) {
+        debugPrint('Device TTS fallback error: $e2');
       }
-    } catch (e) {
-      debugPrint('Local TTS failed, using proxy: $e');
-      await _speakViaProxy(trimmed, langCode);
-    }
-  }
-
-  Future<void> _speakViaProxy(String text, String langCode) async {
-    try {
-      final tl = _resolveTtsQueryLang(langCode);
-      final clipped = text.length > 200 ? text.substring(0, 200) : text;
-      final url =
-          '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
-      _isPlaying = true;
-      await _audioPlayer.setUrl(url);
-      await _audioPlayer.play();
-    } catch (e) {
-      debugPrint('Proxy TTS error: $e');
-      _isPlaying = false;
     }
   }
 
@@ -133,8 +76,16 @@ class AudioService {
       speak(text, langCode);
 
   Future<void> stop() async {
-    await _flutterTts.stop();
-    await _audioPlayer.stop();
-    _isPlaying = false;
+    try {
+      await _flutterTts.stop();
+    } catch (_) {}
+    final old = _audioPlayer;
+    _audioPlayer = null;
+    if (old != null) {
+      try {
+        await old.stop();
+        await old.dispose();
+      } catch (_) {}
+    }
   }
 }
