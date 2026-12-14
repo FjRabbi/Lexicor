@@ -226,8 +226,20 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
     );
 
     if (saved == true && origCtrl.text.trim().isNotEmpty && engCtrl.text.trim().isNotEmpty) {
-      await _repo.updateSentence(sentence.id, origCtrl.text, engCtrl.text);
-      await _loadSentences();
+      setState(() => _isLoading = true);
+      try {
+        await _repo.updateSentence(
+          sentence.id,
+          origCtrl.text,
+          engCtrl.text,
+          currentLanguage: widget.currentLanguage,
+        );
+        await _loadSentences();
+        _showSnack('Updated across all languages!');
+      } catch (e) {
+        if (mounted) setState(() => _isLoading = false);
+        _showSnack('Could not update phrase: $e');
+      }
     }
     origCtrl.dispose();
     engCtrl.dispose();

@@ -390,11 +390,114 @@ class SupabaseRepository {
     return Sentence.fromJson(res);
   }
 
-  Future<void> updateSentence(String sentenceId, String newOriginal, String newTranslated) async {
+  Future<void> updateSentence(
+    String sentenceId,
+    String newOriginal,
+    String newTranslated, {
+    String? currentLanguage,
+  }) async {
+    final trimmedOrig = newOriginal.trim();
+    final trimmedTrans = newTranslated.trim();
+
+    final existingRow = await _client
+        .from('sentences')
+        .select('id, island_id, original_text, translated_text')
+        .eq('id', sentenceId)
+        .maybeSingle();
+
+    if (existingRow == null) return;
+
+    final currentIslandId = existingRow['island_id'] as String;
+    final oldOrig = (existingRow['original_text'] as String?)?.trim() ?? '';
+    final oldTrans = (existingRow['translated_text'] as String?)?.trim() ?? '';
+
+    final englishChanged = _normalizeForDedup(trimmedTrans) != _normalizeForDedup(oldTrans);
+    final origChanged = _normalizeForDedup(trimmedOrig) != _normalizeForDedup(oldOrig);
+
+    String finalOrig = trimmedOrig;
+    String finalTrans = trimmedTrans;
+    String finalPron = '';
+
+    final langCode = currentLanguage != null
+        ? LanguageInfo.fromCode(currentLanguage).code
+        : null;
+
+    if (langCode != null) {
+      if (englishChanged && !origChanged) {
+        // User edited English -> naturally re-translate into active language
+        final res = await _translator.translate(trimmedTrans, from: 'en', to: langCode);
+        if (res != null) {
+          finalOrig = res.text;
+          finalPron = res.pronunciation;
+        }
+      } else if (origChanged && !englishChanged) {
+        // User edited target language -> update English meaning & pronunciation
+        final bi = await _translator.translateBidirectional(trimmedOrig, langCode);
+        finalTrans = bi.englishText;
+        finalPron = bi.pronunciation;
+      } else {
+        // Both edited -> refresh pronunciation for the new target text
+        final res = await _translator.translate(finalTrans, from: 'en', to: langCode);
+        finalPron = (res != null && _normalizeForDedup(res.text) == _normalizeForDedup(finalOrig))
+            ? res.pronunciation
+            : TranslationService.buildEnglishPronunciation(finalOrig, langCode);
+      }
+    }
+
+    // 1. Update the edited sentence in the active language island
     await _client.from('sentences').update({
-      'original_text': newOriginal.trim(),
-      'translated_text': newTranslated.trim(),
+      'original_text': finalOrig,
+      'translated_text': finalTrans,
+      if (finalPron.isNotEmpty) 'audio_url': 'pron:$finalPron',
     }).eq('id', sentenceId);
+
+    // 2. Sync the edit across ALL other language islands for this user
+    final userId = _client.auth.currentUser?.id;
+    final normOldConcept = _normalizeForDedup(oldTrans);
+    if (userId == null || normOldConcept.isEmpty) return;
+
+    final islands = await _client
+        .from('language_islands')
+        .select('id, target_language')
+        .eq('user_id', userId);
+
+    final otherIslands = (islands as List)
+        .where((i) => i['id'] != currentIslandId)
+        .toList();
+    if (otherIslands.isEmpty) return;
+
+    final otherIslandIds = otherIslands.map((i) => i['id'] as String).toList();
+    final islandLangMap = {
+      for (final i in otherIslands)
+        i['id'] as String: (i['target_language'] as String).toLowerCase(),
+    };
+
+    final otherSentences = await _client
+        .from('sentences')
+        .select('id, island_id, translated_text')
+        .inFilter('island_id', otherIslandIds);
+
+    final matchingRows = (otherSentences as List).where((row) {
+      final rowTrans = (row['translated_text'] as String?) ?? '';
+      return _normalizeForDedup(rowTrans) == normOldConcept;
+    }).toList();
+
+    final syncFutures = matchingRows.map((row) async {
+      final rowId = row['id'] as String;
+      final otherLang = islandLangMap[row['island_id'] as String];
+      if (otherLang == null) return;
+
+      final res = await _translator.translate(finalTrans, from: 'en', to: otherLang);
+      if (res != null) {
+        await _client.from('sentences').update({
+          'original_text': res.text,
+          'translated_text': finalTrans,
+          'audio_url': res.pronunciation.isNotEmpty ? 'pron:${res.pronunciation}' : '',
+        }).eq('id', rowId);
+      }
+    });
+
+    await Future.wait(syncFutures);
   }
 
   Future<void> deleteSentence(String sentenceId) async {
