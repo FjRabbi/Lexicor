@@ -47,17 +47,24 @@ class Sentence {
   });
 
   factory Sentence.fromJson(Map<String, dynamic> json) {
+    String extractedPhonetics = (json['phonetics'] as String?)?.trim() ?? '';
+    if (extractedPhonetics.isEmpty) {
+      final audioUrl = (json['audio_url'] as String?)?.trim() ?? '';
+      if (audioUrl.startsWith('pron:')) {
+        extractedPhonetics = audioUrl.substring(5).trim();
+      }
+    }
     return Sentence(
       id: json['id'] ?? '',
       islandId: json['island_id'] ?? '',
       originalText: json['original_text'] ?? '',
       translatedText: json['translated_text'] ?? '',
-      phonetics: json['phonetics'] ?? '',
+      phonetics: extractedPhonetics,
       repetitions: json['repetitions'] ?? 0,
       intervalDays: json['interval_days'] ?? 0,
       easeFactor: (json['ease_factor'] ?? 2.5).toDouble(),
-      nextReviewDate: json['next_review_date'] != null 
-          ? DateTime.parse(json['next_review_date']) 
+      nextReviewDate: json['next_review_date'] != null
+          ? DateTime.parse(json['next_review_date'])
           : null,
     );
   }

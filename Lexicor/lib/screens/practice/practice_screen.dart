@@ -1,0 +1,387 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../models/language_info.dart';
+import '../../models/models.dart';
+import '../../repositories/repository.dart';
+import '../../services/audio_service.dart';
+import '../../services/translation_service.dart';
+import '../../theme/app_theme.dart';
+
+class PracticeScreen extends StatefulWidget {
+  final String currentLanguage;
+  final bool showPronunciation;
+  final VoidCallback? onReviewLogged;
+
+  const PracticeScreen({
+    super.key,
+    required this.currentLanguage,
+    required this.showPronunciation,
+    this.onReviewLogged,
+  });
+
+  @override
+  State<PracticeScreen> createState() => _PracticeScreenState();
+}
+
+class _PracticeScreenState extends State<PracticeScreen> {
+  final SupabaseRepository _repo = SupabaseRepository();
+  final AudioService _audio = AudioService();
+  final FocusNode _focusNode = FocusNode();
+
+  List<Sentence> _queue = [];
+  int _index = 0;
+  int _reviewed = 0;
+  int _gotIt = 0;
+  bool _isLoading = true;
+  bool _isFlipped = false;
+  bool _autoPlay = false;
+  late bool _showPronHint;
+
+  @override
+  void initState() {
+    super.initState();
+    _showPronHint = widget.showPronunciation;
+    _loadQueue();
+  }
+
+  @override
+  void didUpdateWidget(PracticeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentLanguage != widget.currentLanguage) {
+      _loadQueue();
+    }
+    if (oldWidget.showPronunciation != widget.showPronunciation) {
+      _showPronHint = widget.showPronunciation;
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadQueue() async {
+    setState(() => _isLoading = true);
+    try {
+      final list = await _repo.getSentencesForReview(widget.currentLanguage);
+      if (mounted) {
+        setState(() {
+          _queue = list;
+          _index = 0;
+          _reviewed = 0;
+          _gotIt = 0;
+          _isFlipped = false;
+          _isLoading = false;
+        });
+        _focusNode.requestFocus();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _rate(bool isEasy) async {
+    if (_index >= _queue.length) return;
+    final card = _queue[_index];
+
+    await _repo.logReview(
+      card.id,
+      isEasy,
+      card.repetitions,
+      card.easeFactor,
+      card.intervalDays,
+    );
+    widget.onReviewLogged?.call();
+
+    if (!mounted) return;
+    setState(() {
+      _reviewed++;
+      if (isEasy) _gotIt++;
+      _index++;
+      _isFlipped = false;
+    });
+
+    if (_autoPlay && _index < _queue.length) {
+      _audio.speak(_queue[_index].targetText, widget.currentLanguage);
+    }
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _index >= _queue.length) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      setState(() => _isFlipped = !_isFlipped);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft && _isFlipped) {
+      _rate(false);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight && _isFlipped) {
+      _rate(true);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.keyA) {
+      _audio.speak(_queue[_index].targetText, widget.currentLanguage);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final langInfo = LanguageInfo.fromCode(widget.currentLanguage);
+
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_queue.isEmpty || _index >= _queue.length) {
+      final accuracy = _reviewed > 0 ? ((_gotIt / _reviewed) * 100).round() : 100;
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.check_circle_outline, size: 52, color: AppTheme.googleGreen),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'All caught up!',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _reviewed > 0
+                          ? 'Reviewed $_reviewed phrases ($accuracy% Got It) in ${langInfo.name}.'
+                          : 'No phrases are due for review in ${langInfo.name} right now.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      onPressed: _loadQueue,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Check Queue Again'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final card = _queue[_index];
+    final progress = (_index + 1) / _queue.length;
+
+    return Focus(
+      focusNode: _focusNode,
+      autofocus: true,
+      onKeyEvent: _handleKey,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Session Header
+                Row(
+                  children: [
+                    Text(
+                      'Card ${_index + 1} of ${_queue.length}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text('Pronunciation', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                    Switch(
+                      value: _showPronHint,
+                      onChanged: (v) => setState(() => _showPronHint = v),
+                    ),
+                    const SizedBox(width: 8),
+                    Text('Auto-play', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                    Switch(
+                      value: _autoPlay,
+                      onChanged: (v) => setState(() => _autoPlay = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(value: progress, minHeight: 6),
+                ),
+                const SizedBox(height: 20),
+
+                // Main Flashcard
+                Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => setState(() => _isFlipped = !_isFlipped),
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: cs.secondary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  langInfo.name,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSecondary,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                'Tap card or press Space',
+                                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 36),
+                          Text(
+                            card.targetText,
+                            textDirection: langInfo.isRtl ? TextDirection.rtl : TextDirection.ltr,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              height: 1.3,
+                            ),
+                          ),
+                          if (_showPronHint) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              card.phonetics.isNotEmpty
+                                  ? card.phonetics
+                                  : TranslationService.buildEnglishPronunciation(
+                                      card.targetText,
+                                      langInfo.code,
+                                    ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: cs.primary,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          OutlinedButton.icon(
+                            onPressed: () => _audio.speak(card.targetText, langInfo.code),
+                            icon: Icon(Icons.volume_up, size: 18, color: cs.primary),
+                            label: Text('Listen in ${langInfo.name}'),
+                          ),
+
+                          if (_isFlipped) ...[
+                            const SizedBox(height: 28),
+                            Divider(color: cs.outlineVariant),
+                            const SizedBox(height: 24),
+                            Text(
+                              'ENGLISH MEANING',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.7,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    card.englishText,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                IconButton(
+                                  onPressed: () => _audio.speak(card.englishText, 'en'),
+                                  tooltip: 'Listen in English',
+                                  icon: Icon(Icons.volume_up_outlined, color: cs.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          const SizedBox(height: 28),
+                          if (!_isFlipped)
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: () => setState(() => _isFlipped = true),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                child: const Text('Show Answer', style: TextStyle(fontWeight: FontWeight.w600)),
+                              ),
+                            )
+                          else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _rate(false),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    ),
+                                    child: const Text('Practice Again'),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: () => _rate(true),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    ),
+                                    child: const Text('Got It ✓', style: TextStyle(fontWeight: FontWeight.w600)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

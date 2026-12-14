@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
+import '../models/language_info.dart';
 
-/// Language selector pill (German flag + "DE" + dropdown arrow).
-///
-/// Used in both mobile header and web header. Tapping opens a
-/// dropdown to switch target language.
 class LanguageSelector extends StatelessWidget {
   final String currentLanguage;
   final ValueChanged<String?>? onChanged;
@@ -18,99 +13,151 @@ class LanguageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final active = LanguageInfo.fromCode(currentLanguage);
+
     return PopupMenuButton<String>(
       onSelected: onChanged,
-      offset: const Offset(0, 40),
-      color: AppColors.surfaceLow,
+      offset: const Offset(0, 44),
+      color: cs.surface,
+      elevation: 4,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: cs.outline),
       ),
-      itemBuilder: (context) => _languages.entries
-          .map((e) => PopupMenuItem<String>(
-                value: e.key,
+      itemBuilder: (context) => LanguageInfo.supported.map((lang) {
+        final isSelected = lang.code == active.code;
+        return PopupMenuItem<String>(
+          value: lang.code,
+          child: Row(
+            children: [
+              _FlagIcon(lang: lang),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
-                  e.value,
-                  style: AppTypography.labelLg.copyWith(
-                    color: e.key == currentLanguage
-                        ? AppColors.cyan
-                        : AppColors.onSurface,
+                  lang.name,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected ? cs.primary : cs.onSurface,
                   ),
                 ),
-              ))
-          .toList(),
+              ),
+              if (lang.hasNonLatinScript)
+                Text(
+                  'Pron.',
+                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                ),
+              if (isSelected) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.check, size: 16, color: cs.primary),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
       child: Container(
         height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
+          color: cs.surface,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: cs.outline),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildFlag(currentLanguage),
-            const SizedBox(width: 6),
+            _FlagIcon(lang: active),
+            const SizedBox(width: 8),
             Text(
-              currentLanguage.toUpperCase(),
-              style: AppTypography.labelMd.copyWith(color: AppColors.onSurface),
+              active.name,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
             ),
             const SizedBox(width: 4),
-            const Icon(
-              Icons.keyboard_arrow_down,
-              size: 16,
-              color: AppColors.onSurfaceVariant,
-            ),
+            Icon(Icons.keyboard_arrow_down, size: 18, color: cs.onSurfaceVariant),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildFlag(String langCode) {
-    final colors = _flagColors[langCode] ?? [Colors.grey, Colors.grey, Colors.grey];
+class _FlagIcon extends StatelessWidget {
+  final LanguageInfo lang;
+  const _FlagIcon({required this.lang});
+
+  @override
+  Widget build(BuildContext context) {
+    if (lang.code == 'ar') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: Container(
+          width: 18,
+          height: 12,
+          color: const Color(0xFF159654),
+          alignment: Alignment.center,
+          child: Container(width: 9, height: 2, color: Colors.white),
+        ),
+      );
+    }
+    if (lang.code == 'ja') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: Container(
+          width: 18,
+          height: 12,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: Colors.black12, width: 0.5),
+          ),
+          alignment: Alignment.center,
+          child: Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: Color(0xFFBC002D),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    }
+    if (lang.code == 'zh') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: Container(
+          width: 18,
+          height: 12,
+          color: const Color(0xFFDE2910),
+          alignment: Alignment.topLeft,
+          padding: const EdgeInsets.all(2),
+          child: Container(
+            width: 4,
+            height: 4,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFDE00),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(2),
       child: SizedBox(
-        width: 16,
+        width: 18,
         height: 12,
         child: Column(
           children: [
-            Expanded(child: Container(color: colors[0])),
-            Expanded(child: Container(color: colors[1])),
-            Expanded(child: Container(color: colors[2])),
+            Expanded(child: Container(color: lang.flagColors[0])),
+            Expanded(child: Container(color: lang.flagColors[1])),
+            Expanded(child: Container(color: lang.flagColors[2])),
           ],
         ),
       ),
     );
   }
-
-  static const Map<String, String> _languages = {
-    'de': '🇩🇪 German',
-    'ar': '🇸🇦 Arabic',
-    'fr': '🇫🇷 French',
-    'id': '🇮🇩 Indonesian',
-    'it': '🇮🇹 Italian',
-    'ja': '🇯🇵 Japanese',
-    'zh': '🇨🇳 Mandarin',
-    'pt': '🇵🇹 Portuguese',
-    'ru': '🇷🇺 Russian',
-    'es': '🇪🇸 Spanish',
-    'th': '🇹🇭 Thai',
-  };
-
-  static const Map<String, List<Color>> _flagColors = {
-    'de': [Color(0xFF000000), Color(0xFFDD0000), Color(0xFFFFCE00)],
-    'fr': [Color(0xFF002395), Color(0xFFFFFFFF), Color(0xFFED2939)],
-    'es': [Color(0xFFAA151B), Color(0xFFF1BF00), Color(0xFFAA151B)],
-    'it': [Color(0xFF009246), Color(0xFFFFFFFF), Color(0xFFCE2B37)],
-    'pt': [Color(0xFF006600), Color(0xFFFF0000), Color(0xFF006600)],
-    'ru': [Color(0xFFFFFFFF), Color(0xFF0039A6), Color(0xFFD52B1E)],
-    'ja': [Color(0xFFFFFFFF), Color(0xFFBC002D), Color(0xFFFFFFFF)],
-    'zh': [Color(0xFFDE2910), Color(0xFFDE2910), Color(0xFFDE2910)],
-    'ar': [Color(0xFF006C35), Color(0xFFFFFFFF), Color(0xFF006C35)],
-    'id': [Color(0xFFFF0000), Color(0xFFFFFFFF), Color(0xFFFF0000)],
-    'th': [Color(0xFFED1C24), Color(0xFF241D4F), Color(0xFFED1C24)],
-  };
 }

@@ -1,24 +1,35 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
+import '../models/language_info.dart';
+import '../services/translation_service.dart';
 
 typedef Repository = SupabaseRepository;
 
 class SupabaseRepository {
   final _client = Supabase.instance.client;
+  final _translator = TranslationService();
 
   Future<void> ensureUserRecordExists() async {
     final user = _client.auth.currentUser;
     if (user == null) return;
-    
+
     final res = await _client.from('users').select('id').eq('id', user.id).maybeSingle();
     if (res == null) {
-      await _client.from('users').insert({
-        'id': user.id,
-        'email': user.email ?? 'anonymous@lexicor.app',
-        'native_language': 'en',
-        'current_learning_language': 'es',
-        'streak_count': 0
-      });
+      try {
+        await _client.from('users').upsert(
+          {
+            'id': user.id,
+            'email': user.email ?? 'anonymous@lexicor.app',
+            'native_language': 'en',
+            'current_learning_language': 'es',
+            'streak_count': 0,
+          },
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        );
+      } on PostgrestException catch (e) {
+        if (e.code != '23505') rethrow;
+      }
     }
   }
 
@@ -32,42 +43,143 @@ class SupabaseRepository {
     return res;
   }
 
+  Future<void> _syncUniversalLibrary(String targetLanguage) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    final targetInfo = LanguageInfo.fromCode(targetLanguage);
+    final targetLang = targetInfo.code;
+
+    // 1. Get ALL sentences across ALL islands to build universal concept dictionary
+    final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
+    final allIslandIds = (islandRes as List).map((i) => i['id'] as String).toList();
+    if (allIslandIds.isEmpty) return;
+
+    final allSentencesData = await _client.from('sentences').select('translated_text').inFilter('island_id', allIslandIds);
+    final Set<String> universalEnglishConcepts = {};
+    for (var row in allSentencesData) {
+      final txt = row['translated_text'] as String?;
+      if (txt != null && txt.trim().isNotEmpty) {
+        universalEnglishConcepts.add(txt.trim());
+      }
+    }
+
+    // 2. Get target island
+    final targetIsland = await getOrCreateDefaultIsland(targetLang);
+
+    // 3. Get sentences in target island (heal untranslated rows & backfill missing pronunciation)
+    final targetSentencesData = await _client
+        .from('sentences')
+        .select('id, original_text, translated_text, audio_url')
+        .eq('island_id', targetIsland.id);
+    final Set<String> targetEnglishConcepts = {};
+    final List<Future<void>> healFutures = [];
+
+    for (var row in targetSentencesData) {
+      final orig = (row['original_text'] as String?)?.trim() ?? '';
+      final trans = (row['translated_text'] as String?)?.trim() ?? '';
+      final audioUrl = (row['audio_url'] as String?)?.trim() ?? '';
+      if (trans.isNotEmpty) {
+        targetEnglishConcepts.add(trans);
+      }
+
+      final needsTranslationHeal =
+          targetLang != 'en' && orig.isNotEmpty && trans.isNotEmpty && orig.toLowerCase() == trans.toLowerCase();
+      final needsPronBackfill =
+          targetLang != 'en' && !audioUrl.startsWith('pron:') && trans.isNotEmpty;
+
+      if (needsTranslationHeal || needsPronBackfill) {
+        final rowId = row['id'] as String;
+        healFutures.add(() async {
+          final res = await _translator.translate(trans, from: 'en', to: targetLang);
+          if (res == null) return;
+          final updates = <String, dynamic>{};
+          if (needsTranslationHeal && res.text.toLowerCase() != orig.toLowerCase()) {
+            updates['original_text'] = res.text;
+          }
+          if (res.pronunciation.isNotEmpty) {
+            updates['audio_url'] = 'pron:${res.pronunciation}';
+          }
+          if (updates.isNotEmpty) {
+            await _client.from('sentences').update(updates).eq('id', rowId);
+          }
+        }());
+      }
+    }
+
+    // 4. Find missing concepts
+    final missingConcepts = universalEnglishConcepts.difference(targetEnglishConcepts);
+
+    // 5. Translate and insert missing concepts with pronunciation
+    final insertFutures = missingConcepts.map((concept) async {
+      if (concept.isEmpty) return;
+      final res = await _translator.translate(concept, from: 'en', to: targetLang);
+      if (res != null) {
+        await _client.from('sentences').insert({
+          'island_id': targetIsland.id,
+          'original_text': res.text,
+          'translated_text': concept,
+          'audio_url': res.pronunciation.isNotEmpty ? 'pron:${res.pronunciation}' : '',
+        });
+      }
+    });
+
+    await Future.wait([...healFutures, ...insertFutures]);
+  }
+
+  /// Smart bidirectional capture: translates input in either English or [targetLanguage],
+  /// extracts pronunciation subtitle for non-Latin scripts, and saves to Supabase.
+  Future<Sentence> addSmartSentence(String rawInput, String targetLanguage) async {
+    final targetInfo = LanguageInfo.fromCode(targetLanguage);
+    final island = await getOrCreateDefaultIsland(targetInfo.code);
+    final bi = await _translator.translateBidirectional(rawInput, targetInfo.code);
+    final pronTag = bi.pronunciation.isNotEmpty ? 'pron:${bi.pronunciation}' : '';
+    return addSentence(island.id, bi.targetText, bi.englishText, pronTag);
+  }
+
   Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return [];
 
-    // Fetch all island IDs for the user
-    final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
-    final islandIds = (islandRes as List).map((i) => i['id'] as String).toList();
-
-    if (islandIds.isEmpty) return [];
-
-    // Fetch sentences across ALL islands for this user (acting as a universal pool for UI testing)
+    await _syncUniversalLibrary(targetLanguage);
+    
+    final targetIsland = await getOrCreateDefaultIsland(targetLanguage);
     final data = await _client.from('sentences')
         .select()
-        .inFilter('island_id', islandIds)
-        .or('next_review_date.lte.${DateTime.now().toIso8601String()},next_review_date.is.null')
-        .limit(30);
+        .eq('island_id', targetIsland.id)
+        .order('created_at', ascending: false);
+        
+    final now = DateTime.now();
+    final sentences = (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
     
-    final List<Sentence> sentences = (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
-    sentences.shuffle();
-    return sentences;
+    // Filter sentences due for review
+    final dueSentences = sentences.where((s) => s.nextReviewDate == null || s.nextReviewDate!.isBefore(now)).toList();
+    
+    // Shuffle the queue for active recall variability
+    dueSentences.shuffle();
+    return dueSentences;
+  }
+
+  /// Fast initial fetch of existing sentences in [targetLanguage] without waiting for sync.
+  Future<List<Sentence>> getFastSentences(String targetLanguage) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    final targetIsland = await getOrCreateDefaultIsland(targetLanguage);
+    final data = await _client
+        .from('sentences')
+        .select()
+        .eq('island_id', targetIsland.id)
+        .order('created_at', ascending: false);
+
+    return (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
   }
 
   Future<List<Sentence>> getAllSentences([String targetLanguage = 'de']) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return [];
 
-    final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
-    final islandIds = (islandRes as List).map((i) => i['id'] as String).toList();
-
-    if (islandIds.isEmpty) return [];
-
-    final data = await _client.from('sentences')
-        .select()
-        .inFilter('island_id', islandIds)
-        .order('created_at', ascending: false);
-    return (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
+    await _syncUniversalLibrary(targetLanguage);
+    return getFastSentences(targetLanguage);
   }
 
   // Applies SM-2 Spaced Repetition Algorithm and logs daily progress
@@ -144,17 +256,57 @@ class SupabaseRepository {
   Future<void> updateLearningLanguage(String langCode) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
-    await _client.from('users').update({'current_learning_language': langCode}).eq('id', userId);
+    await _client.from('users').update({'current_learning_language': langCode.toLowerCase()}).eq('id', userId);
+  }
+
+  Future<void> updateDailyGoal(int newGoal) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    await _client.from('users').update({'daily_goal': newGoal}).eq('id', userId);
+  }
+
+  Future<Map<String, dynamic>> getDashboardStats(String langCode) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return {'totalReviews': 0, 'recoveryRate': 0.0};
+    final normalized = langCode.toLowerCase();
+    
+    // We get all islands for the language (case-insensitive to avoid split islands)
+    final islands = await _client.from('language_islands').select('id').eq('user_id', userId).ilike('target_language', normalized);
+    final islandIds = (islands as List).map((e) => e['id']).toList();
+    if (islandIds.isEmpty) return {'totalReviews': 0, 'recoveryRate': 0.0};
+    
+    final sentences = await _client.from('sentences').select('repetitions, ease_factor').inFilter('island_id', islandIds);
+    int totalReviews = 0;
+    double totalEase = 0.0;
+    int reviewedCards = 0;
+    
+    for (var row in (sentences as List)) {
+      final rep = row['repetitions'] as int? ?? 0;
+      final ease = (row['ease_factor'] as num?)?.toDouble() ?? 2.5;
+      totalReviews += rep;
+      if (rep > 0) {
+        reviewedCards++;
+        totalEase += ease;
+      }
+    }
+    
+    double recoveryRate = reviewedCards > 0 ? (totalEase / reviewedCards) / 2.5 * 100 : 0.0;
+    
+    return {
+      'totalReviews': totalReviews,
+      'recoveryRate': recoveryRate.clamp(0.0, 100.0),
+    };
   }
 
   Future<LanguageIsland> getOrCreateDefaultIsland(String langCode) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw Exception('Not logged in');
+    final normalized = langCode.toLowerCase();
 
     final res = await _client.from('language_islands')
       .select()
       .eq('user_id', userId)
-      .eq('target_language', langCode)
+      .ilike('target_language', normalized)
       .limit(1)
       .maybeSingle();
     
@@ -165,7 +317,7 @@ class SupabaseRepository {
     final insertRes = await _client.from('language_islands').insert({
       'user_id': userId,
       'topic': 'General Vocabulary',
-      'target_language': langCode,
+      'target_language': normalized,
     }).select().single();
 
     return LanguageIsland.fromJson(insertRes);
@@ -186,14 +338,45 @@ class SupabaseRepository {
     final res = await _client.from('sentences').insert({
       'island_id': islandId,
       'original_text': original.trim(),
-      'translated_text': translated,
+      'translated_text': translated.trim(),
       'audio_url': audioUrl,
     }).select().single();
 
     return Sentence.fromJson(res);
   }
 
+  Future<void> updateSentence(String sentenceId, String newOriginal, String newTranslated) async {
+    await _client.from('sentences').update({
+      'original_text': newOriginal.trim(),
+      'translated_text': newTranslated.trim(),
+    }).eq('id', sentenceId);
+  }
+
   Future<void> deleteSentence(String sentenceId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      await _client.from('sentences').delete().eq('id', sentenceId);
+      return;
+    }
+
+    // Look up the English concept so deleting removes it across all languages
+    // (prevents _syncUniversalLibrary from resurrecting it when switching languages)
+    final row = await _client.from('sentences').select('translated_text').eq('id', sentenceId).maybeSingle();
+    final concept = (row?['translated_text'] as String?)?.trim();
+
+    if (concept != null && concept.isNotEmpty) {
+      final islandRes = await _client.from('language_islands').select('id').eq('user_id', userId);
+      final allIslandIds = (islandRes as List).map((i) => i['id'] as String).toList();
+      if (allIslandIds.isNotEmpty) {
+        await _client
+            .from('sentences')
+            .delete()
+            .inFilter('island_id', allIslandIds)
+            .eq('translated_text', concept);
+        return;
+      }
+    }
+
     await _client.from('sentences').delete().eq('id', sentenceId);
   }
 
