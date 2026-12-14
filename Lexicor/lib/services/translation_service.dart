@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/language_info.dart';
 
 class TranslationResult {
@@ -32,9 +33,47 @@ class TranslationService {
   factory TranslationService() => _instance;
   TranslationService._internal();
 
-  /// Translates [input] from [from] into [to] and ALWAYS returns an English-readable
-  /// pronunciation guide for every target language (using Google's `dt=rm` when present,
-  /// and phonetic rules for Latin-script languages).
+  /// Calls the Supabase Gemini `translate` Edge Function for natural, idiomatic translation
+  /// that preserves proper nouns/names and produces an English-readable pronunciation guide.
+  Future<BidirectionalTranslation?> _translateViaGeminiEdge(
+    String input,
+    String targetLangCode, {
+    String mode = 'auto',
+  }) async {
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'translate',
+        body: {
+          'text': input.trim(),
+          'targetLang': targetLangCode.toLowerCase(),
+          'mode': mode,
+        },
+      );
+      if (res.status == 200 && res.data is Map) {
+        final map = Map<String, dynamic>.from(res.data as Map);
+        final translation = (map['translation'] as String?)?.trim() ?? '';
+        final english = (map['english'] as String?)?.trim() ?? '';
+        final pron = (map['pronunciation'] as String?)?.trim() ?? '';
+        if (translation.isNotEmpty &&
+            !translation.startsWith('[Translation Failed]') &&
+            english.isNotEmpty) {
+          return BidirectionalTranslation(
+            targetText: translation,
+            englishText: english,
+            pronunciation: pron.isNotEmpty
+                ? pron
+                : buildEnglishPronunciation(translation, targetLangCode),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Gemini Edge translate fallback: $e');
+    }
+    return null;
+  }
+
+  /// Translates [input] from [from] into [to] (uses Gemini AI first for natural phrasing &
+  /// name preservation, falling back to Google Translate if needed).
   Future<TranslationResult?> translate(
     String input, {
     required String from,
@@ -43,6 +82,32 @@ class TranslationService {
     final trimmed = input.trim();
     if (trimmed.isEmpty) return null;
 
+    final isEnglishTarget = to.toLowerCase() == 'en';
+    final targetInfo = isEnglishTarget ? null : LanguageInfo.fromCode(to);
+
+    if (!isEnglishTarget && from == 'en' && targetInfo != null) {
+      final ai = await _translateViaGeminiEdge(
+        trimmed,
+        targetInfo.code,
+        mode: 'en_to_target',
+      );
+      if (ai != null) {
+        return TranslationResult(
+          text: ai.targetText,
+          pronunciation: ai.pronunciation,
+          detectedLanguage: 'en',
+        );
+      }
+    }
+
+    return _translateViaGoogleFallback(trimmed, from: from, to: to);
+  }
+
+  Future<TranslationResult?> _translateViaGoogleFallback(
+    String trimmed, {
+    required String from,
+    required String to,
+  }) async {
     final isEnglishTarget = to.toLowerCase() == 'en';
     final targetInfo = isEnglishTarget ? null : LanguageInfo.fromCode(to);
     final tl = targetInfo?.translateCode ?? to.toLowerCase();
@@ -90,7 +155,7 @@ class TranslationService {
         detectedLanguage: detected,
       );
     } catch (e) {
-      debugPrint('TranslationService error: $e');
+      debugPrint('TranslationService fallback error: $e');
       return null;
     }
   }
@@ -103,7 +168,12 @@ class TranslationService {
     final targetInfo = LanguageInfo.fromCode(targetLangCode);
     final targetCode = targetInfo.code;
 
-    final enResult = await translate(trimmed, from: 'auto', to: 'en');
+    // 1. Try natural AI translation via Gemini Edge Function first
+    final ai = await _translateViaGeminiEdge(trimmed, targetCode, mode: 'auto');
+    if (ai != null) return ai;
+
+    // 2. Fallback to Google Translate
+    final enResult = await _translateViaGoogleFallback(trimmed, from: 'auto', to: 'en');
     final detected = enResult?.detectedLanguage ?? 'en';
     final enText = enResult?.text ?? trimmed;
 
@@ -113,7 +183,7 @@ class TranslationService {
     if (typedTargetLanguage) {
       String pron = '';
       if (targetInfo.hasNonLatinScript) {
-        final pronResult = await translate(enText, from: 'en', to: targetCode);
+        final pronResult = await _translateViaGoogleFallback(enText, from: 'en', to: targetCode);
         pron = pronResult?.pronunciation ?? '';
       }
       if (pron.isEmpty) {
@@ -128,7 +198,7 @@ class TranslationService {
 
     final englishSource = enText.isNotEmpty ? enText : trimmed;
     final sl = englishSource.toLowerCase() == trimmed.toLowerCase() ? 'en' : 'auto';
-    final targetResult = await translate(englishSource, from: sl, to: targetCode);
+    final targetResult = await _translateViaGoogleFallback(englishSource, from: sl, to: targetCode);
     final finalTarget = targetResult?.text ?? trimmed;
     final finalPron = (targetResult?.pronunciation.isNotEmpty ?? false)
         ? targetResult!.pronunciation
@@ -141,14 +211,13 @@ class TranslationService {
     );
   }
 
-  /// Generates an English-readable phonetic pronunciation guide for Latin-script languages
-  /// so EVERY language displays a pronunciation subtitle.
+  /// Generates an English-readable phonetic pronunciation guide for Latin-script languages.
   static String buildEnglishPronunciation(String text, String langCode) {
     final code = langCode.toLowerCase();
     final words = text.trim().split(RegExp(r'\s+'));
     if (words.isEmpty) return text;
 
-    final converted = words.map((raw) {
+    return words.map((raw) {
       final match = RegExp(r'^([^A-Za-zÀ-ÿ]*)([A-Za-zÀ-ÿ]+)([^A-Za-zÀ-ÿ]*)$').firstMatch(raw);
       if (match == null) return raw;
       final prefix = match.group(1)!;
@@ -188,8 +257,6 @@ class TranslationService {
       }
       return '$prefix$p$suffix';
     }).join(' ');
-
-    return converted;
   }
 
   static String _phoneticGerman(String w) {

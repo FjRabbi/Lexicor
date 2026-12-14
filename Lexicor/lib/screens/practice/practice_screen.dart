@@ -262,7 +262,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             ],
                           ),
                           const SizedBox(height: 36),
-                          Text(
+                          SelectableText(
                             card.targetText,
                             textDirection: langInfo.isRtl ? TextDirection.rtl : TextDirection.ltr,
                             textAlign: TextAlign.center,
@@ -274,7 +274,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                           ),
                           if (_showPronHint) ...[
                             const SizedBox(height: 10),
-                            Text(
+                            SelectableText(
                               card.phonetics.isNotEmpty
                                   ? card.phonetics
                                   : TranslationService.buildEnglishPronunciation(
@@ -290,10 +290,40 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             ),
                           ],
                           const SizedBox(height: 20),
-                          OutlinedButton.icon(
-                            onPressed: () => _audio.speak(card.targetText, langInfo.code),
-                            icon: Icon(Icons.volume_up, size: 18, color: cs.primary),
-                            label: Text('Listen in ${langInfo.name}'),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => _audio.speak(card.targetText, langInfo.code),
+                                icon: Icon(Icons.volume_up, size: 18, color: cs.primary),
+                                label: Text('Listen in ${langInfo.name}'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  final pron = card.phonetics.isNotEmpty
+                                      ? card.phonetics
+                                      : TranslationService.buildEnglishPronunciation(
+                                          card.targetText,
+                                          langInfo.code,
+                                        );
+                                  Clipboard.setData(
+                                    ClipboardData(text: '${card.targetText}\nPronunciation: $pron'),
+                                  );
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Copied translation & pronunciation!'),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                },
+                                icon: Icon(Icons.copy_outlined, size: 16, color: cs.onSurfaceVariant),
+                                label: const Text('Copy'),
+                              ),
+                            ],
                           ),
 
                           if (_isFlipped) ...[
@@ -314,7 +344,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Flexible(
-                                  child: Text(
+                                  child: SelectableText(
                                     card.englishText,
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(

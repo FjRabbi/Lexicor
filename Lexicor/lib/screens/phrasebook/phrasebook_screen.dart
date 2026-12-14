@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../models/language_info.dart';
 import '../../models/models.dart';
@@ -494,6 +495,17 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                         showPronunciation: widget.showPronunciation,
                         onSpeakEnglish: () => _audio.speak(s.englishText, 'en'),
                         onSpeakTarget: () => _audio.speak(s.targetText, langInfo.code),
+                        onCopyEnglish: () {
+                          Clipboard.setData(ClipboardData(text: s.englishText));
+                          _showSnack('Copied English text');
+                        },
+                        onCopyTarget: (pron) {
+                          final combined = pron.isNotEmpty
+                              ? '${s.targetText}\nPronunciation: $pron'
+                              : s.targetText;
+                          Clipboard.setData(ClipboardData(text: combined));
+                          _showSnack('Copied translation & pronunciation!');
+                        },
                         onEdit: () => _editSentence(s),
                         onDelete: () => _deleteSentence(s),
                       ),
@@ -513,6 +525,8 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
   final bool showPronunciation;
   final VoidCallback onSpeakEnglish;
   final VoidCallback onSpeakTarget;
+  final VoidCallback onCopyEnglish;
+  final ValueChanged<String> onCopyTarget;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -523,6 +537,8 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
     required this.showPronunciation,
     required this.onSpeakEnglish,
     required this.onSpeakTarget,
+    required this.onCopyEnglish,
+    required this.onCopyTarget,
     required this.onEdit,
     required this.onDelete,
   });
@@ -531,6 +547,13 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isWide = MediaQuery.sizeOf(context).width >= 640;
+
+    final pronText = sentence.phonetics.isNotEmpty
+        ? sentence.phonetics
+        : TranslationService.buildEnglishPronunciation(
+            sentence.targetText,
+            langInfo.code,
+          );
 
     final statusColor = status == 'mastered'
         ? AppTheme.googleGreen
@@ -558,7 +581,7 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                SelectableText(
                   sentence.englishText,
                   style: TextStyle(
                     fontSize: 16,
@@ -569,10 +592,17 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: onCopyEnglish,
+            tooltip: 'Copy English text',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.copy_outlined, color: cs.onSurfaceVariant, size: 18),
+          ),
           IconButton(
             onPressed: onSpeakEnglish,
             tooltip: 'Listen in English',
+            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.volume_up_outlined, color: cs.onSurfaceVariant, size: 22),
           ),
         ],
@@ -601,7 +631,7 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 SizedBox(
                   width: double.infinity,
-                  child: Text(
+                  child: SelectableText(
                     sentence.targetText,
                     textDirection: langInfo.isRtl ? TextDirection.rtl : TextDirection.ltr,
                     style: TextStyle(
@@ -613,7 +643,7 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
                 ),
                 if (showPronunciation) ...[
                   const SizedBox(height: 6),
-                  Text.rich(
+                  SelectableText.rich(
                     TextSpan(
                       children: [
                         TextSpan(
@@ -625,12 +655,7 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: sentence.phonetics.isNotEmpty
-                              ? sentence.phonetics
-                              : TranslationService.buildEnglishPronunciation(
-                                  sentence.targetText,
-                                  langInfo.code,
-                                ),
+                          text: pronText,
                           style: TextStyle(
                             fontSize: 13,
                             color: cs.onSurfaceVariant,
@@ -643,10 +668,17 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: () => onCopyTarget(pronText),
+            tooltip: 'Copy translation & pronunciation',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.copy_outlined, color: cs.primary, size: 18),
+          ),
           IconButton.filledTonal(
             onPressed: onSpeakTarget,
             tooltip: 'Listen in ${langInfo.name}',
+            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.volume_up, color: cs.primary, size: 20),
           ),
         ],

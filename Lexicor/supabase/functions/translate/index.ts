@@ -1,9 +1,25 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { crypto } from "https://deno.land/std@0.168.0/crypto/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  ar: "Arabic",
+  nl: "Dutch",
+  fr: "French",
+  de: "German",
+  id: "Indonesian",
+  it: "Italian",
+  ja: "Japanese",
+  zh: "Mandarin Chinese (Simplified)",
+  "zh-cn": "Mandarin Chinese (Simplified)",
+  pt: "Portuguese",
+  ru: "Russian",
+  es: "Spanish",
+  th: "Thai",
+  en: "English",
 };
 
 serve(async (req) => {
@@ -12,54 +28,93 @@ serve(async (req) => {
   }
 
   try {
-    const { text, targetLang } = await req.json();
+    const { text, targetLang, mode } = await req.json();
 
     if (!text || !targetLang) {
-      return new Response(JSON.stringify({ error: "Missing text or targetLang" }), { status: 400, headers: corsHeaders });
+      return new Response(
+        JSON.stringify({ error: "Missing text or targetLang" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
-    // Call Google Gemini API
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiApiKey) {
-      return new Response(JSON.stringify({ error: "Gemini API key not configured" }), { status: 500, headers: corsHeaders });
+      return new Response(
+        JSON.stringify({ error: "Gemini API key not configured" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
-    const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`;
-    const prompt = `Translate the following text to ${targetLang}. Return ONLY the translated text, nothing else. Text: "${text}"`;
+    const langKey = String(targetLang).toLowerCase();
+    const langName = LANGUAGE_NAMES[langKey] ?? targetLang;
+
+    const systemPrompt = `You are an expert native-speaking language translator and pronunciation coach.
+Given user input text and a target language (${langName}):
+1. Detect whether the input is already in ${langName} or in English (or another language).
+2. Produce a NATURAL, idiomatic, conversational translation — NEVER literal word-by-word translation. If it is a sentence, story, or idiom, convey the natural meaning a native speaker would actually say.
+3. CRITICAL — PROPER NOUNS & NAMES: Never translate a person's name, brand, or proper noun into its dictionary meaning (for example, in "My name is Khan" or "I am Fazlay", "Khan" and "Fazlay" are people's names — keep the name unchanged in Latin-script languages, or transcribe it naturally by sound in non-Latin scripts like Arabic/Mandarin/Japanese/Russian/Thai).
+4. Provide an accurate, easy-to-read English phonetic pronunciation guide for the ${langName} text (e.g., Pinyin for Mandarin, readable English phonetics for Arabic/Dutch/German/French/Japanese/etc.).
+5. Return ONLY valid JSON with these exact keys (no markdown fences, no extra commentary):
+{
+  "english": "<natural English version>",
+  "translation": "<natural ${langName} version>",
+  "pronunciation": "<English-readable pronunciation of the ${langName} version>",
+  "detectedLang": "<2-letter ISO code of the input>"
+}`;
+
+    const userPrompt = mode === "en_to_target"
+      ? `Translate this English text naturally into ${langName}:\n"""${text}"""`
+      : `Input text (could be English or ${langName}):\n"""${text}"""`;
+
+    const geminiEndpoint =
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiApiKey}`;
 
     const geminiResponse = await fetch(geminiEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
-      })
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+        },
+      }),
     });
 
     const data = await geminiResponse.json();
-    let translatedText = text;
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
 
-    if (data.candidates && data.candidates[0].content.parts[0].text) {
-      translatedText = data.candidates[0].content.parts[0].text.trim();
-    } else {
-      console.error("Gemini API Error:", data);
-      translatedText = `[Translation Failed] ${text}`;
+    if (!rawText) {
+      console.error("Gemini API Error:", JSON.stringify(data));
+      return new Response(
+        JSON.stringify({ error: "Gemini returned empty response", details: data }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
-    const mockPayload = {
-      originalText: text,
-      targetLang,
-      translation: translatedText,
-      phonetics: `(No phonetics in free tier)`,
-      audioUrl: ""
-    };
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
 
-    return new Response(JSON.stringify(mockPayload), { 
-      status: 200, 
-      headers: { ...corsHeaders, "Content-Type": "application/json" } 
-    });
-
-  } catch (error: any) {
-    console.error("Edge Function Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: corsHeaders });
+    return new Response(
+      JSON.stringify({
+        english: parsed.english ?? text,
+        translation: parsed.translation ?? text,
+        pronunciation: parsed.pronunciation ?? "",
+        detectedLang: parsed.detectedLang ?? "en",
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Edge Function Error:", message);
+    return new Response(
+      JSON.stringify({ error: message }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   }
 });

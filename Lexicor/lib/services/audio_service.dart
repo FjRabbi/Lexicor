@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:just_audio/just_audio.dart';
 import '../models/language_info.dart';
 
 class AudioService {
@@ -7,6 +8,7 @@ class AudioService {
   factory AudioService() => _instance;
 
   final FlutterTts _flutterTts = FlutterTts();
+  final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlaying = false;
   bool _initialized = false;
   String? _lastLocale;
@@ -33,6 +35,14 @@ class AudioService {
     try {
       await _flutterTts.setSpeechRate(kIsWeb ? 1.0 : 0.52);
       await _flutterTts.setVolume(1.0);
+      await _refreshVoices();
+    } catch (e) {
+      debugPrint('AudioService init warning: $e');
+    }
+  }
+
+  Future<void> _refreshVoices() async {
+    try {
       final rawVoices = await _flutterTts.getVoices;
       if (rawVoices is List) {
         for (final v in rawVoices) {
@@ -43,16 +53,13 @@ class AudioService {
             final prefix = locale.split(RegExp(r'[-_]')).first.toLowerCase();
             final isLocal = v['localService'] == true ||
                 !name.toLowerCase().startsWith('google ');
-            // Prefer instant local OS voices over slow remote Google cloud voices
             if (!_cachedVoices.containsKey(prefix) || isLocal) {
               _cachedVoices[prefix] = {'name': name, 'locale': locale};
             }
           }
         }
       }
-    } catch (e) {
-      debugPrint('AudioService init warning: $e');
-    }
+    } catch (_) {}
   }
 
   void setCompletionHandler(void Function() handler) {
@@ -68,37 +75,62 @@ class AudioService {
     return LanguageInfo.fromCode(normalized).ttsLocale;
   }
 
+  String _resolveTtsQueryLang(String langCode) {
+    final normalized = langCode.toLowerCase();
+    if (normalized == 'en' || normalized.startsWith('en-')) return 'en';
+    return LanguageInfo.fromCode(normalized).translateCode;
+  }
+
   Future<void> speak(String text, String langCode) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
     if (!_initialized) {
       await init();
+    } else if (_cachedVoices.isEmpty) {
+      await _refreshVoices();
     }
 
     final ttsLang = _resolveLocale(langCode);
     final prefix = ttsLang.split('-').first.toLowerCase();
+    final voice = _cachedVoices[prefix];
 
     try {
-      // Only stop if currently playing (avoids 300-500ms browser pause on idle stop)
       if (_isPlaying) {
         await _flutterTts.stop();
+        await _audioPlayer.stop();
       }
 
-      if (_lastLocale != ttsLang) {
-        final voice = _cachedVoices[prefix];
-        if (voice != null) {
+      // If the browser/OS has a matching voice (e.g., EN, DE, FR, ZH), use instant native TTS.
+      // If NO voice is installed for this language (very common for Arabic on Windows/Chrome),
+      // seamlessly fall back to real Google Translate TTS MP3 playback via just_audio!
+      if (voice != null) {
+        if (_lastLocale != ttsLang) {
           await _flutterTts.setVoice(voice);
-        } else {
-          await _flutterTts.setLanguage(ttsLang);
+          _lastLocale = ttsLang;
         }
-        _lastLocale = ttsLang;
+        _isPlaying = true;
+        await _flutterTts.speak(trimmed);
+      } else {
+        await _speakViaNetworkFallback(trimmed, langCode);
       }
-
-      _isPlaying = true;
-      await _flutterTts.speak(trimmed);
     } catch (e) {
-      debugPrint('Audio playback error: $e');
+      debugPrint('Primary TTS failed, trying network audio fallback: $e');
+      await _speakViaNetworkFallback(trimmed, langCode);
+    }
+  }
+
+  Future<void> _speakViaNetworkFallback(String text, String langCode) async {
+    try {
+      final tl = _resolveTtsQueryLang(langCode);
+      final encoded = Uri.encodeComponent(text.length > 200 ? text.substring(0, 200) : text);
+      final url =
+          'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=$tl&q=$encoded';
+      _isPlaying = true;
+      await _audioPlayer.setUrl(url);
+      await _audioPlayer.play();
+    } catch (e) {
+      debugPrint('Network TTS fallback error: $e');
       _isPlaying = false;
     }
   }
@@ -108,6 +140,7 @@ class AudioService {
 
   Future<void> stop() async {
     await _flutterTts.stop();
+    await _audioPlayer.stop();
     _isPlaying = false;
   }
 }
