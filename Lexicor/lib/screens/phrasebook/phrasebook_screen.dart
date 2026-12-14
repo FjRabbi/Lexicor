@@ -756,13 +756,6 @@ class _TwoSegmentPhraseCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (sentence.intervalDays > 0) ...[
-                  const SizedBox(width: 10),
-                  Text(
-                    'Interval: ${sentence.intervalDays}d',
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                ],
                 const Spacer(),
                 TextButton(
                   onPressed: onEdit,

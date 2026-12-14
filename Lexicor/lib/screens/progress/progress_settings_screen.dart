@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/models.dart';
 import '../../repositories/repository.dart';
@@ -27,8 +29,12 @@ class ProgressSettingsScreen extends StatefulWidget {
 
 class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
+  final ImagePicker _picker = ImagePicker();
   UserProfile? _profile;
+  String _displayName = '';
+  String _avatarUrl = '';
   bool _isLoading = true;
+  bool _isUpdatingProfile = false;
 
   @override
   void initState() {
@@ -40,14 +46,100 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
     setState(() => _isLoading = true);
     try {
       final profileMap = await _repo.getUserProfile();
+      final authUser = Supabase.instance.client.auth.currentUser;
+      final meta = authUser?.userMetadata ?? {};
+      final p = UserProfile.fromJson(profileMap);
+
+      final metaName = (meta['full_name'] as String?)?.trim() ??
+          (meta['name'] as String?)?.trim() ??
+          '';
+      final metaAvatar = (meta['avatar_url'] as String?)?.trim() ??
+          (meta['picture'] as String?)?.trim() ??
+          '';
+
       if (mounted) {
         setState(() {
-          _profile = UserProfile.fromJson(profileMap);
+          _profile = p;
+          _displayName = metaName.isNotEmpty ? metaName : p.displayName;
+          _avatarUrl = metaAvatar;
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _editDisplayName() async {
+    final ctrl = TextEditingController(text: _displayName);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Name'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Your Name'),
+          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+
+    if (saved == null || saved.isEmpty) return;
+
+    setState(() => _isUpdatingProfile = true);
+    try {
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(data: {'full_name': saved}),
+      );
+      if (mounted) {
+        setState(() => _displayName = saved);
+        _showSnack('Profile name updated!');
+      }
+    } catch (e) {
+      _showSnack('Could not update name: $e');
+    } finally {
+      if (mounted) setState(() => _isUpdatingProfile = false);
+    }
+  }
+
+  Future<void> _pickAvatarPhoto() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 256,
+        maxHeight: 256,
+        imageQuality: 75,
+      );
+      if (file == null) return;
+
+      setState(() => _isUpdatingProfile = true);
+      final bytes = await file.readAsBytes();
+      final dataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(data: {'avatar_url': dataUri}),
+      );
+      if (mounted) {
+        setState(() => _avatarUrl = dataUri);
+        _showSnack('Profile picture updated!');
+      }
+    } catch (e) {
+      _showSnack('Could not update photo: $e');
+    } finally {
+      if (mounted) setState(() => _isUpdatingProfile = false);
     }
   }
 
@@ -60,6 +152,32 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
     widget.onProfileUpdated?.call();
   }
 
+  void _showSnack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+  }
+
+  ImageProvider? _buildAvatarImage() {
+    if (_avatarUrl.isEmpty) return null;
+    if (_avatarUrl.startsWith('data:image')) {
+      try {
+        final comma = _avatarUrl.indexOf(',');
+        if (comma != -1) {
+          final bytes = base64Decode(_avatarUrl.substring(comma + 1));
+          return MemoryImage(bytes);
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+    if (_avatarUrl.startsWith('http://') || _avatarUrl.startsWith('https://')) {
+      return NetworkImage(_avatarUrl);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -68,8 +186,12 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final authUser = Supabase.instance.client.auth.currentUser;
+    final email = authUser?.email ?? _profile?.email ?? 'Guest account';
     final goal = _profile?.dailyGoal ?? 20;
     final isDark = widget.themeMode == ThemeMode.dark;
+    final avatarImage = _buildAvatarImage();
+    final initial = _displayName.isNotEmpty ? _displayName[0].toUpperCase() : 'L';
 
     return Center(
       child: ConstrainedBox(
@@ -78,10 +200,110 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
             const Text(
-              'Settings',
+              'Profile',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
+
+            // Profile Identity Card (Name + Picture)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: _isUpdatingProfile ? null : _pickAvatarPhoto,
+                          child: CircleAvatar(
+                            radius: 36,
+                            backgroundColor: cs.primary,
+                            backgroundImage: avatarImage,
+                            child: avatarImage == null
+                                ? Text(
+                                    initial,
+                                    style: TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w700,
+                                      color: cs.onPrimary,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: GestureDetector(
+                            onTap: _isUpdatingProfile ? null : _pickAvatarPhoto,
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: cs.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: cs.outline),
+                              ),
+                              child: Icon(Icons.camera_alt_outlined, size: 14, color: cs.primary),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _displayName.isNotEmpty ? _displayName : 'Learner',
+                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: _isUpdatingProfile ? null : _editDisplayName,
+                                tooltip: 'Edit name',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(Icons.edit_outlined, size: 18, color: cs.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            email,
+                            style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _isUpdatingProfile ? null : _pickAvatarPhoto,
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            icon: const Icon(Icons.photo_library_outlined, size: 16),
+                            label: Text(
+                              _isUpdatingProfile ? 'Saving...' : 'Change Photo',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            const Text(
+              'Settings',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
 
             Card(
               clipBehavior: Clip.antiAlias,
@@ -138,14 +360,11 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
                   ),
                   const Divider(),
 
-                  // Account & Sign Out
+                  // Sign Out
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    title: Text(
-                      _profile?.displayName ?? 'Learner',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text('${_profile?.email ?? 'anonymous@lexicor.app'} • Synced'),
+                    title: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Log out of your account on this device'),
                     trailing: OutlinedButton(
                       onPressed: () => Supabase.instance.client.auth.signOut(),
                       style: OutlinedButton.styleFrom(

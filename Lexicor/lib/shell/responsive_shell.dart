@@ -197,9 +197,9 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                   label: 'Practice',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: 'Settings',
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
                 ),
               ],
             ),
@@ -216,7 +216,7 @@ class _WebNavPills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    const labels = ['Dashboard', 'Practice', 'Settings'];
+    const labels = ['Dashboard', 'Practice', 'Profile'];
 
     return Container(
       padding: const EdgeInsets.all(4),
