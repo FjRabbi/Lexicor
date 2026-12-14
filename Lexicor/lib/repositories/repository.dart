@@ -323,15 +323,30 @@ class SupabaseRepository {
     return LanguageIsland.fromJson(insertRes);
   }
 
+  String _normalizeForDedup(String text) {
+    // Strip only punctuation & symbols (Unicode-safe so Arabic, Mandarin, Japanese, etc. are preserved!)
+    return text
+        .replaceAll(RegExp(r'[\p{P}\p{S}]+', unicode: true), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .toLowerCase()
+        .trim();
+  }
+
   Future<Sentence> addSentence(String islandId, String original, String translated, String audioUrl) async {
-    // Punctuation-agnostic deduplication
-    final allSentences = await _client.from('sentences').select('id, original_text').eq('island_id', islandId);
-    final normalizedOriginal = original.replaceAll(RegExp(r'[^\w\s]+'), '').toLowerCase().trim();
-    
+    // Unicode-safe, punctuation-agnostic deduplication across BOTH original and English text
+    final allSentences = await _client
+        .from('sentences')
+        .select('id, original_text, translated_text')
+        .eq('island_id', islandId);
+    final normalizedOriginal = _normalizeForDedup(original);
+    final normalizedTranslated = _normalizeForDedup(translated);
+
     for (var s in allSentences) {
-      final normalizedExisting = (s['original_text'] as String).replaceAll(RegExp(r'[^\w\s]+'), '').toLowerCase().trim();
-      if (normalizedExisting == normalizedOriginal) {
-         throw Exception('DUPLICATE_SENTENCE');
+      final existingOrig = _normalizeForDedup((s['original_text'] as String?) ?? '');
+      final existingTrans = _normalizeForDedup((s['translated_text'] as String?) ?? '');
+      if ((normalizedOriginal.isNotEmpty && existingOrig == normalizedOriginal) ||
+          (normalizedTranslated.isNotEmpty && existingTrans == normalizedTranslated)) {
+        throw Exception('DUPLICATE_SENTENCE');
       }
     }
 

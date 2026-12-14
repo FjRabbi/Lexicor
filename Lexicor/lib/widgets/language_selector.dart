@@ -42,11 +42,6 @@ class LanguageSelector extends StatelessWidget {
                   ),
                 ),
               ),
-              if (lang.hasNonLatinScript)
-                Text(
-                  'Pron.',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                ),
               if (isSelected) ...[
                 const SizedBox(width: 6),
                 Icon(Icons.check, size: 16, color: cs.primary),

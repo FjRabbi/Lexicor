@@ -51,9 +51,11 @@ serve(async (req) => {
     const systemPrompt = `You are an expert native-speaking language translator and pronunciation coach.
 Given user input text and a target language (${langName}):
 1. Detect whether the input is already in ${langName} or in English (or another language).
-2. Produce a NATURAL, idiomatic, conversational translation — NEVER literal word-by-word translation. If it is a sentence, story, or idiom, convey the natural meaning a native speaker would actually say.
-3. CRITICAL — PROPER NOUNS & NAMES: Never translate a person's name, brand, or proper noun into its dictionary meaning (for example, in "My name is Khan" or "I am Fazlay", "Khan" and "Fazlay" are people's names — keep the name unchanged in Latin-script languages, or transcribe it naturally by sound in non-Latin scripts like Arabic/Mandarin/Japanese/Russian/Thai).
-4. Provide an accurate, easy-to-read English phonetic pronunciation guide for the ${langName} text (e.g., Pinyin for Mandarin, readable English phonetics for Arabic/Dutch/German/French/Japanese/etc.).
+2. Produce a NATURAL, everyday, general-use conversational translation — NEVER literal word-by-word translation.
+   - For Mandarin Chinese, always use natural modern everyday spoken Mandarin (Simplified Chinese) that a native speaker uses in daily life (never stiff or textbook-literal phrasing).
+   - For stories, idioms, or full sentences in ANY language, translate the real meaning naturally as a native speaker would say it.
+3. CRITICAL — PROPER NOUNS & NAMES: Never translate a person's name, brand, or proper noun into its dictionary meaning (for example, in "My name is Khan" or "I am Fazlay", "Khan" and "Fazlay" are people's names — keep the name unchanged in Latin-script languages, or keep/transcribe it naturally in non-Latin scripts).
+4. Provide an accurate, easy-to-read English phonetic pronunciation guide for the ${langName} text (e.g., standard Pinyin with tones for Mandarin, clear readable English phonetics for Arabic, Dutch, German, French, Japanese, etc.).
 5. Return ONLY valid JSON with these exact keys (no markdown fences, no extra commentary):
 {
   "english": "<natural English version>",

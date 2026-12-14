@@ -338,13 +338,18 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                       ),
                       const SizedBox(height: 12),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Expanded(
                             child: TextField(
                               controller: _captureCtrl,
+                              minLines: 1,
+                              maxLines: 4,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _savePhrase(),
                               decoration: InputDecoration(
-                                hintText: 'e.g. "I am Fazlay" or speak with mic...',
+                                hintText: 'e.g. "My name is Khan" or speak with mic...',
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 12,

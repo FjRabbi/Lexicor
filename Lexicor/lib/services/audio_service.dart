@@ -7,41 +7,46 @@ class AudioService {
   static final AudioService _instance = AudioService._internal();
   factory AudioService() => _instance;
 
+  static const String _ttsProxyBase =
+      'https://xkavefrvdrmpjzjrldyd.supabase.co/functions/v1/tts';
+
   final FlutterTts _flutterTts = FlutterTts();
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlaying = false;
   bool _initialized = false;
-  String? _lastLocale;
-  final Map<String, Map<String, String>> _cachedVoices = {};
+  String? _lastVoiceName;
+
+  /// Only stores FAST, locally-installed OS voices (`localService == true`).
+  /// Remote browser cloud voices (e.g. "Google Deutsch", "Google 普通话") are skipped
+  /// because they add 2-4 seconds of lag; instead those languages use our fast CORS-free TTS proxy.
+  final Map<String, Map<String, String>> _localVoices = {};
 
   bool get isPlaying => _isPlaying;
 
   AudioService._internal() {
-    _flutterTts.setCompletionHandler(() {
-      _isPlaying = false;
-    });
-    _flutterTts.setCancelHandler(() {
-      _isPlaying = false;
-    });
-    _flutterTts.setErrorHandler((_) {
-      _isPlaying = false;
+    _flutterTts.setCompletionHandler(() => _isPlaying = false);
+    _flutterTts.setCancelHandler(() => _isPlaying = false);
+    _flutterTts.setErrorHandler((_) => _isPlaying = false);
+    _audioPlayer.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed) {
+        _isPlaying = false;
+      }
     });
   }
 
-  /// Pre-warms TTS engine & caches fast local voices so button clicks play immediately.
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
     try {
       await _flutterTts.setSpeechRate(kIsWeb ? 1.0 : 0.52);
       await _flutterTts.setVolume(1.0);
-      await _refreshVoices();
+      await _refreshLocalVoices();
     } catch (e) {
       debugPrint('AudioService init warning: $e');
     }
   }
 
-  Future<void> _refreshVoices() async {
+  Future<void> _refreshLocalVoices() async {
     try {
       final rawVoices = await _flutterTts.getVoices;
       if (rawVoices is List) {
@@ -50,12 +55,11 @@ class AudioService {
             final name = v['name']?.toString() ?? '';
             final locale = v['locale']?.toString() ?? '';
             if (name.isEmpty || locale.isEmpty) continue;
-            final prefix = locale.split(RegExp(r'[-_]')).first.toLowerCase();
             final isLocal = v['localService'] == true ||
-                !name.toLowerCase().startsWith('google ');
-            if (!_cachedVoices.containsKey(prefix) || isLocal) {
-              _cachedVoices[prefix] = {'name': name, 'locale': locale};
-            }
+                (!kIsWeb && !name.toLowerCase().contains('network'));
+            if (!isLocal) continue;
+            final prefix = locale.split(RegExp(r'[-_]')).first.toLowerCase();
+            _localVoices.putIfAbsent(prefix, () => {'name': name, 'locale': locale});
           }
         }
       }
@@ -67,12 +71,6 @@ class AudioService {
       _isPlaying = false;
       handler();
     });
-  }
-
-  String _resolveLocale(String langCode) {
-    final normalized = langCode.toLowerCase();
-    if (normalized == 'en' || normalized.startsWith('en-')) return 'en-US';
-    return LanguageInfo.fromCode(normalized).ttsLocale;
   }
 
   String _resolveTtsQueryLang(String langCode) {
@@ -87,13 +85,12 @@ class AudioService {
 
     if (!_initialized) {
       await init();
-    } else if (_cachedVoices.isEmpty) {
-      await _refreshVoices();
+    } else if (_localVoices.isEmpty) {
+      await _refreshLocalVoices();
     }
 
-    final ttsLang = _resolveLocale(langCode);
-    final prefix = ttsLang.split('-').first.toLowerCase();
-    final voice = _cachedVoices[prefix];
+    final prefix = langCode.toLowerCase().split(RegExp(r'[-_]')).first;
+    final localVoice = _localVoices[prefix];
 
     try {
       if (_isPlaying) {
@@ -101,36 +98,33 @@ class AudioService {
         await _audioPlayer.stop();
       }
 
-      // If the browser/OS has a matching voice (e.g., EN, DE, FR, ZH), use instant native TTS.
-      // If NO voice is installed for this language (very common for Arabic on Windows/Chrome),
-      // seamlessly fall back to real Google Translate TTS MP3 playback via just_audio!
-      if (voice != null) {
-        if (_lastLocale != ttsLang) {
-          await _flutterTts.setVoice(voice);
-          _lastLocale = ttsLang;
+      if (localVoice != null) {
+        if (_lastVoiceName != localVoice['name']) {
+          await _flutterTts.setVoice(localVoice);
+          _lastVoiceName = localVoice['name'];
         }
         _isPlaying = true;
         await _flutterTts.speak(trimmed);
       } else {
-        await _speakViaNetworkFallback(trimmed, langCode);
+        await _speakViaProxy(trimmed, langCode);
       }
     } catch (e) {
-      debugPrint('Primary TTS failed, trying network audio fallback: $e');
-      await _speakViaNetworkFallback(trimmed, langCode);
+      debugPrint('Local TTS failed, using proxy: $e');
+      await _speakViaProxy(trimmed, langCode);
     }
   }
 
-  Future<void> _speakViaNetworkFallback(String text, String langCode) async {
+  Future<void> _speakViaProxy(String text, String langCode) async {
     try {
       final tl = _resolveTtsQueryLang(langCode);
-      final encoded = Uri.encodeComponent(text.length > 200 ? text.substring(0, 200) : text);
+      final clipped = text.length > 200 ? text.substring(0, 200) : text;
       final url =
-          'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=$tl&q=$encoded';
+          '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
       _isPlaying = true;
       await _audioPlayer.setUrl(url);
       await _audioPlayer.play();
     } catch (e) {
-      debugPrint('Network TTS fallback error: $e');
+      debugPrint('Proxy TTS error: $e');
       _isPlaying = false;
     }
   }
