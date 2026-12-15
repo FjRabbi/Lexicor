@@ -1,28 +1,61 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'theme/app_theme.dart';
 import 'shell/responsive_shell.dart';
 import 'repositories/repository.dart';
 
+const String _kThemePrefsKey = 'lexicor_theme_mode';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final savedLocalTheme = prefs.getString(_kThemePrefsKey);
+  final initialTheme = savedLocalTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+
   await Supabase.initialize(
     url: 'https://xkavefrvdrmpjzjrldyd.supabase.co',
     publishableKey: 'sb_publishable_kSDkb9BaS7FV7Q0Bgy3AoA_99aKtxGM',
   );
-  runApp(const LexicorApp());
+  runApp(LexicorApp(initialThemeMode: initialTheme));
 }
 
 class LexicorApp extends StatefulWidget {
-  const LexicorApp({super.key});
+  final ThemeMode initialThemeMode;
+  const LexicorApp({super.key, this.initialThemeMode = ThemeMode.light});
 
   @override
   State<LexicorApp> createState() => _LexicorAppState();
 }
 
 class _LexicorAppState extends State<LexicorApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+  late ThemeMode _themeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.initialThemeMode;
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode, {bool persistToUser = true}) async {
+    if (_themeMode != mode) {
+      setState(() => _themeMode = mode);
+    }
+    final modeStr = mode == ThemeMode.dark ? 'dark' : 'light';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kThemePrefsKey, modeStr);
+    } catch (_) {}
+
+    if (persistToUser && Supabase.instance.client.auth.currentUser != null) {
+      try {
+        await Supabase.instance.client.auth.updateUser(
+          UserAttributes(data: {'theme_mode': modeStr}),
+        );
+      } catch (_) {}
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +67,8 @@ class _LexicorAppState extends State<LexicorApp> {
       themeMode: _themeMode,
       home: AuthGate(
         themeMode: _themeMode,
-        onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+        onThemeModeChanged: (mode) => _setThemeMode(mode, persistToUser: true),
+        onUserThemeLoaded: (mode) => _setThemeMode(mode, persistToUser: false),
       ),
     );
   }
@@ -43,11 +77,13 @@ class _LexicorAppState extends State<LexicorApp> {
 class AuthGate extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<ThemeMode> onUserThemeLoaded;
 
   const AuthGate({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.onUserThemeLoaded,
   });
 
   @override
@@ -62,16 +98,27 @@ class _AuthGateState extends State<AuthGate> {
     super.initState();
     _user = Supabase.instance.client.auth.currentUser;
     if (_user != null) {
-      SupabaseRepository().ensureUserRecordExists();
+      _syncUserSession(_user!);
     }
     Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+      final nextUser = data.session?.user;
       if (mounted) {
-        setState(() => _user = data.session?.user);
+        setState(() => _user = nextUser);
       }
-      if (data.session?.user != null) {
-        await SupabaseRepository().ensureUserRecordExists();
+      if (nextUser != null) {
+        await _syncUserSession(nextUser);
       }
     });
+  }
+
+  Future<void> _syncUserSession(User user) async {
+    final savedTheme = (user.userMetadata?['theme_mode'] as String?)?.toLowerCase();
+    if (savedTheme == 'dark') {
+      widget.onUserThemeLoaded(ThemeMode.dark);
+    } else if (savedTheme == 'light') {
+      widget.onUserThemeLoaded(ThemeMode.light);
+    }
+    await SupabaseRepository().ensureUserRecordExists();
   }
 
   @override
