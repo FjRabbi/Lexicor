@@ -6,8 +6,24 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Lexicor — Universal multi-language phrasebook, pronunciation, and spaced repetition practice.">
-  <meta name="theme-color" content="#1A73E8">
+  <meta name="description" content="Lexicor universal multi-language phrasebook, pronunciation, and spaced repetition practice.">
+  <meta id="theme-color-meta" name="theme-color" content="#1A73E8">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('flutter.lexicor_theme_mode');
+        var isDark = saved
+          ? saved.indexOf('dark') !== -1
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          var meta = document.getElementById('theme-color-meta');
+          if (meta) meta.setAttribute('content', '#121417');
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- iOS & Mobile PWA meta tags -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -99,6 +115,37 @@
       font-size: 13px;
       color: #5F6368;
       margin-top: -10px;
+    }
+
+    html.dark, html.dark body {
+      background-color: #121417;
+    }
+
+    html.dark #lexicor-splash {
+      background: radial-gradient(circle at 50% 35%, #1E2025 0%, #121417 100%);
+    }
+
+    html.dark .splash-card {
+      background: #1E2025;
+      border-color: #3C4043;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    html.dark .spinner-ring {
+      border-color: #2D3035;
+      border-top-color: #8AB4F8;
+    }
+
+    html.dark .logo-badge {
+      background: #1E2025;
+    }
+
+    html.dark .splash-title {
+      color: #E8EAED;
+    }
+
+    html.dark .splash-sub {
+      color: #9AA0A6;
     }
 
     @keyframes spin {
