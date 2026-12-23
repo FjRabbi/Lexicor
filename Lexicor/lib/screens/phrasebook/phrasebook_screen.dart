@@ -99,6 +99,10 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
       return;
     }
 
+    await _speech.cancel();
+    await Future.delayed(const Duration(milliseconds: 120));
+    if (!mounted) return;
+
     _prefixBeforeMic = _captureCtrl.text.trim();
     setState(() => _isListening = true);
     await _speech.listen(
@@ -121,6 +125,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
         });
       },
       listenOptions: SpeechListenOptions(
+        localeId: 'en-US',
         listenFor: const Duration(seconds: 60),
         pauseFor: const Duration(seconds: 8),
         listenMode: ListenMode.dictation,

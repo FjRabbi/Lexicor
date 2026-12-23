@@ -78,12 +78,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Future<bool> _ensureSpeechReady() async {
-    if (_speechAvailable) return true;
     try {
       final ok = await _speech.initialize(
         onStatus: (status) {
           if (status == 'done' || status == 'notListening') {
-            _finishListening();
+            if (_isListening) {
+              _finishListening();
+            }
           }
         },
         onError: (err) {
@@ -95,8 +96,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 final msg = err.errorMsg.toLowerCase();
                 if (msg.contains('not-allowed') || msg.contains('permission')) {
                   _speechNotice = 'Microphone permission was blocked by your browser.';
+                } else if (msg.contains('network') || msg.contains('service')) {
+                  _speechNotice = 'Voice recognition is blocked by this browser (Brave disables Web Speech). Use Chrome or Edge for voice.';
                 } else if (msg.contains('language')) {
-                  _speechNotice = 'Your mobile browser does not support speech recognition for this language.';
+                  _speechNotice = 'Your browser does not support speech recognition for this language.';
                 } else {
                   _speechNotice = 'No speech detected. Tap Speak and try again closer to the mic.';
                 }
@@ -112,9 +115,15 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
   }
 
-  void _finishListening({bool timedOut = false}) {
+  Future<void> _finishListening({bool timedOut = false}) async {
     _speechWatchdog?.cancel();
-    _speech.stop();
+    try {
+      if (timedOut) {
+        await _speech.cancel();
+      } else {
+        await _speech.stop();
+      }
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _isListening = false;
@@ -125,7 +134,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
           langCode: _activeLangCode,
         );
       } else if (timedOut && _spokenText.isEmpty) {
-        _speechNotice = 'No voice captured. Check microphone permission or try speaking right after tapping Speak.';
+        _speechNotice = 'No voice captured. Check microphone permission or try Chrome/Edge if using Brave.';
       }
     });
   }
@@ -141,16 +150,22 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> _toggleSpeakCheck(Sentence card, LanguageInfo langInfo) async {
     if (_isListening) {
-      _finishListening();
+      await _finishListening();
       return;
     }
 
     await _audio.stop();
-    final ready = await _ensureSpeechReady();
+    // Always reset any prior Chrome Web Speech session so retries work cleanly every time
+    try {
+      await _speech.cancel();
+    } catch (_) {}
+    await Future.delayed(const Duration(milliseconds: 140));
+
+    final ready = _speechAvailable ? true : await _ensureSpeechReady();
     if (!ready) {
       if (!mounted) return;
       setState(() {
-        _speechNotice = 'Speech recognition is not supported in this browser. Try Chrome on desktop or Android.';
+        _speechNotice = 'Speech recognition is not supported in this browser. Try Chrome or Edge.';
       });
       return;
     }
@@ -178,8 +193,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
               _spokenText = heard;
               _speechNotice = null;
             });
-            // Wait until speech finishes before showing the score.
-            // On finalResult, stop & score immediately; otherwise wait 3.5s after last word.
             if (result.finalResult) {
               _finishListening();
             } else {
@@ -196,7 +209,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         ),
       );
     } catch (_) {
-      _finishListening(timedOut: true);
+      await _finishListening(timedOut: true);
     }
   }
 
