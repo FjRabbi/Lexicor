@@ -46,6 +46,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   String? _speechNotice;
   String _activeTargetText = '';
   String _activeLangCode = '';
+  DateTime? _listenStartedAt;
   Timer? _speechWatchdog;
   PronunciationScore? _pronScore;
   late bool _showPronHint;
@@ -82,12 +83,22 @@ class _PracticeScreenState extends State<PracticeScreen> {
       final ok = await _speech.initialize(
         onStatus: (status) {
           if (status == 'done' || status == 'notListening') {
-            if (_isListening) {
+            // Ignore stale notListening events fired right as a new retry starts
+            final started = _listenStartedAt;
+            final justStarted = started != null &&
+                DateTime.now().difference(started).inMilliseconds < 700;
+            if (_isListening && !justStarted) {
               _finishListening();
             }
           }
         },
         onError: (err) {
+          final started = _listenStartedAt;
+          final justStarted = started != null &&
+              DateTime.now().difference(started).inMilliseconds < 500;
+          if (justStarted && err.errorMsg.toLowerCase().contains('aborted')) {
+            return;
+          }
           _speechWatchdog?.cancel();
           if (mounted) {
             setState(() {
@@ -103,6 +114,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 } else {
                   _speechNotice = 'No speech detected. Tap Speak and try again closer to the mic.';
                 }
+              } else {
+                // Score whatever was already captured before the error
+                _pronScore = PronunciationScorer.score(
+                  target: _activeTargetText,
+                  spoken: _spokenText,
+                  langCode: _activeLangCode,
+                );
               }
             });
           }
@@ -116,14 +134,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Future<void> _finishListening({bool timedOut = false}) async {
+    if (!_isListening && !timedOut) return;
     _speechWatchdog?.cancel();
-    try {
-      if (timedOut) {
-        await _speech.cancel();
-      } else {
-        await _speech.stop();
-      }
-    } catch (_) {}
+    if (_speech.isListening) {
+      try {
+        if (timedOut) {
+          await _speech.cancel();
+        } else {
+          await _speech.stop();
+        }
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _isListening = false;
@@ -155,11 +176,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
 
     await _audio.stop();
-    // Always reset any prior Chrome Web Speech session so retries work cleanly every time
-    try {
-      await _speech.cancel();
-    } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 140));
+
+    // Only stop if recognizer is genuinely still active; avoid firing stale cancel events when idle
+    if (_speech.isListening) {
+      try {
+        await _speech.cancel();
+      } catch (_) {}
+      await Future.delayed(const Duration(milliseconds: 160));
+    }
 
     final ready = _speechAvailable ? true : await _ensureSpeechReady();
     if (!ready) {
@@ -171,6 +195,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
 
     if (!mounted) return;
+    _listenStartedAt = DateTime.now();
     setState(() {
       _isListening = true;
       _spokenText = '';
@@ -180,32 +205,41 @@ class _PracticeScreenState extends State<PracticeScreen> {
       _activeLangCode = langInfo.code;
     });
 
-    // Wait up to 9s for speech to begin so learners have time to read and start
+    // Wait up to 9s for speech to begin
     _armWatchdog(const Duration(seconds: 9));
 
     try {
       await _speech.listen(
         onResult: (result) {
-          if (!mounted) return;
+          if (!mounted || !_isListening) return;
           final heard = result.recognizedWords.trim();
           if (heard.isNotEmpty) {
             setState(() {
               _spokenText = heard;
               _speechNotice = null;
             });
-            if (result.finalResult) {
+
+            // Auto-finish immediately if the user already nailed it (>= 90%),
+            // otherwise wait 2.8s after their last spoken word so multi-word sentences aren't cut off!
+            final preview = PronunciationScorer.score(
+              target: _activeTargetText,
+              spoken: heard,
+              langCode: _activeLangCode,
+            );
+            if (preview.percent >= 90) {
               _finishListening();
             } else {
-              _armWatchdog(const Duration(milliseconds: 3500));
+              _armWatchdog(const Duration(milliseconds: 2800));
             }
           }
         },
         listenOptions: SpeechListenOptions(
           localeId: langInfo.ttsLocale,
+          listenMode: ListenMode.dictation,
           listenFor: const Duration(seconds: 20),
           pauseFor: const Duration(seconds: 4),
           partialResults: true,
-          cancelOnError: true,
+          cancelOnError: false,
         ),
       );
     } catch (_) {
@@ -492,11 +526,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                       )
                                     : null,
                                 icon: Icon(
-                                  _isListening ? Icons.stop_circle_outlined : Icons.mic_none,
+                                  _isListening ? Icons.check_circle_outline : Icons.mic_none,
                                   size: 18,
                                   color: _isListening ? cs.primary : cs.onSurfaceVariant,
                                 ),
-                                label: Text(_isListening ? 'Stop' : 'Speak'),
+                                label: Text(_isListening ? 'Check' : 'Speak'),
                               ),
                               OutlinedButton.icon(
                                 onPressed: () {
@@ -670,7 +704,7 @@ class _PronunciationFeedbackBox extends StatelessWidget {
                 Icon(Icons.graphic_eq, size: 16, color: cs.primary),
                 const SizedBox(width: 6),
                 Text(
-                  spokenText.isEmpty ? 'Listening in $langName...' : 'Listening... tap Stop when finished',
+                  spokenText.isEmpty ? 'Listening in $langName...' : 'Listening... tap Check when finished',
                   style: TextStyle(fontSize: 13, color: cs.primary, fontWeight: FontWeight.w500),
                 ),
               ],
