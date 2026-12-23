@@ -106,11 +106,11 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     final cs = Theme.of(context).colorScheme;
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
+    final todayReviewed = _userProfile?.cardsReviewedToday ?? 0;
+    final dailyGoal = _userProfile?.dailyGoal ?? 20;
     int goalPct = 0;
-    if (_userProfile != null && _userProfile!.dailyGoal > 0) {
-      goalPct = ((_userProfile!.cardsReviewedToday / _userProfile!.dailyGoal) * 100)
-          .clamp(0, 100)
-          .round();
+    if (dailyGoal > 0) {
+      goalPct = ((todayReviewed / dailyGoal) * 100).clamp(0, 100).round();
     }
 
     final screens = [
@@ -136,7 +136,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
 
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
+        preferredSize: Size.fromHeight(isWide ? 72 : 64),
         child: Container(
           decoration: BoxDecoration(
             color: cs.surface,
@@ -144,60 +144,71 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
           ),
           child: SafeArea(
             bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  // Brand
-                  const LexicorLogo(size: 32),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Lexicor',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
-                      letterSpacing: -0.3,
-                    ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWide ? 24 : 16,
+                    vertical: isWide ? 10 : 8,
                   ),
-
-                  if (isWide) ...[
-                    const SizedBox(width: 28),
-                    _WebNavPills(
-                      currentIndex: _currentIndex,
-                      onSelected: _onTabSelected,
-                    ),
-                  ],
-
-                  const Spacer(),
-
-                  // Language Switcher
-                  LanguageSelector(
-                    currentLanguage: _currentLanguage,
-                    onChanged: _onLanguageChanged,
-                  ),
-
-                  if (isWide) ...[
-                    const SizedBox(width: 10),
-                    Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: cs.secondary,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Goal: $goalPct%',
+                  child: Row(
+                    children: [
+                      // Brand
+                      const LexicorLogo(size: 32),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Lexicor',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSecondary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                    ),
-                  ],
-                ],
+
+                      if (isWide) ...[
+                        const SizedBox(width: 32),
+                        _WebNavPills(
+                          currentIndex: _currentIndex,
+                          onSelected: _onTabSelected,
+                        ),
+                      ],
+
+                      const Spacer(),
+
+                      // Language Switcher
+                      LanguageSelector(
+                        currentLanguage: _currentLanguage,
+                        onChanged: _onLanguageChanged,
+                      ),
+
+                      if (isWide) ...[
+                        const SizedBox(width: 12),
+                        Tooltip(
+                          message: '$todayReviewed of $dailyGoal cards reviewed today',
+                          child: Container(
+                            height: 36,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: cs.secondary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Daily Goal: $goalPct%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -245,7 +256,7 @@ class _WebNavPills extends StatelessWidget {
     const labels = ['Dashboard', 'Practice', 'Profile'];
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(999),
@@ -259,7 +270,7 @@ class _WebNavPills extends StatelessWidget {
             onTap: () => onSelected(i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
                 color: active ? cs.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(999),

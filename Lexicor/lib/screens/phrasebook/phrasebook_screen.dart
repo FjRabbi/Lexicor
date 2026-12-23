@@ -310,7 +310,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                       _KpiTile(
                         width: tileW,
                         label: 'Streak',
-                        value: '$streak days',
+                        value: streak == 1 ? '1 day' : '$streak days',
                         icon: Icons.local_fire_department_outlined,
                         color: AppTheme.googleAmber,
                       ),
