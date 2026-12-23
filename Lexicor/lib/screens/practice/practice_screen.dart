@@ -120,7 +120,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
     });
 
     await _speech.listen(
-      localeId: langInfo.ttsLocale,
       onResult: (result) {
         if (!mounted) return;
         final heard = result.recognizedWords.trim();
@@ -136,6 +135,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         });
       },
       listenOptions: SpeechListenOptions(
+        localeId: langInfo.ttsLocale,
         listenFor: const Duration(seconds: 15),
         pauseFor: const Duration(seconds: 3),
         partialResults: true,
@@ -154,10 +154,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Future<void> _loadQueue() async {
-    setState(() => _isLoading = true);
+    final requestedLang = widget.currentLanguage;
+    setState(() {
+      _isLoading = true;
+      _resetSpeechState();
+    });
     try {
-      final list = await _repo.getSentencesForReview(widget.currentLanguage);
-      if (mounted) {
+      final list = await _repo.getSentencesForReview(requestedLang);
+      if (mounted && widget.currentLanguage == requestedLang) {
         setState(() {
           _queue = list;
           _index = 0;
@@ -170,7 +174,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
         _focusNode.requestFocus();
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && widget.currentLanguage == requestedLang) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -211,7 +217,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent || _index >= _queue.length) {
+    if (event is! KeyDownEvent || _index >= _queue.length || _isAdvancing) {
       return KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.space) {

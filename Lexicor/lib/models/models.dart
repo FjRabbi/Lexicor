@@ -83,6 +83,18 @@ class UserProfile {
   String get displayName => email.split('@').first;
   int get streakDays => streakCount;
 
+  /// Returns today's review count, or 0 if [lastStudyDate] was on a previous day.
+  int get effectiveCardsReviewedToday {
+    if (lastStudyDate == null) return 0;
+    final parsed = DateTime.tryParse(lastStudyDate!);
+    if (parsed == null) return 0;
+    final now = DateTime.now();
+    final isToday = parsed.year == now.year &&
+        parsed.month == now.month &&
+        parsed.day == now.day;
+    return isToday ? cardsReviewedToday : 0;
+  }
+
   UserProfile({
     this.id = '',
     this.email = 'anonymous@lexicor.app',

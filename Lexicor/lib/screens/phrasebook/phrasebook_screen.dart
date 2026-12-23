@@ -50,6 +50,10 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
   void didUpdateWidget(PhrasebookScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentLanguage != widget.currentLanguage) {
+      setState(() {
+        _sentences = [];
+        _isLoading = true;
+      });
       _loadSentences();
     }
   }
@@ -116,9 +120,9 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
           }
         });
       },
-      listenFor: const Duration(seconds: 60),
-      pauseFor: const Duration(seconds: 8),
       listenOptions: SpeechListenOptions(
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 8),
         listenMode: ListenMode.dictation,
         partialResults: true,
         cancelOnError: false,
@@ -246,9 +250,13 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
   }
 
   Future<void> _deleteSentence(Sentence sentence) async {
-    await _repo.deleteSentence(sentence.id);
-    await _loadSentences();
-    _showSnack('Deleted across all languages');
+    try {
+      await _repo.deleteSentence(sentence.id);
+      await _loadSentences();
+      _showSnack('Deleted across all languages');
+    } catch (e) {
+      _showSnack('Could not delete phrase: $e');
+    }
   }
 
   void _showSnack(String msg) {
@@ -287,7 +295,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
 
     final masteredCount = _sentences.where((s) => _statusFor(s) == 'mastered').length;
     final streak = _profile?.streakCount ?? 0;
-    final today = _profile?.cardsReviewedToday ?? 0;
+    final today = _profile?.effectiveCardsReviewedToday ?? 0;
     final goal = _profile?.dailyGoal ?? 20;
 
     return Center(

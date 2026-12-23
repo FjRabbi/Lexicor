@@ -38,7 +38,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
   void initState() {
     super.initState();
     AudioService().init();
-    _loadUserProfile();
+    _loadUserProfile(syncLanguage: true);
     _maybeShowFirstTimeGuide();
   }
 
@@ -76,13 +76,16 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     await showInteractiveGuide(context);
   }
 
-  Future<void> _loadUserProfile() async {
+  Future<void> _loadUserProfile({bool syncLanguage = false}) async {
     try {
       final profile = await _repo.getUserProfile();
       if (mounted) {
+        final parsed = UserProfile.fromJson(profile);
         setState(() {
-          _userProfile = UserProfile.fromJson(profile);
-          _currentLanguage = _userProfile!.currentLearningLanguage.toLowerCase();
+          _userProfile = parsed;
+          if (syncLanguage) {
+            _currentLanguage = parsed.currentLearningLanguage.toLowerCase();
+          }
         });
       }
     } catch (_) {}
@@ -106,7 +109,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     final cs = Theme.of(context).colorScheme;
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
-    final todayReviewed = _userProfile?.cardsReviewedToday ?? 0;
+    final todayReviewed = _userProfile?.effectiveCardsReviewedToday ?? 0;
     final dailyGoal = _userProfile?.dailyGoal ?? 20;
     int goalPct = 0;
     if (dailyGoal > 0) {

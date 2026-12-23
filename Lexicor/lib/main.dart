@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,7 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   User? _user;
+  StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
@@ -101,7 +103,7 @@ class _AuthGateState extends State<AuthGate> {
     if (_user != null) {
       _syncUserSession(_user!);
     }
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
       final nextUser = data.session?.user;
       if (mounted) {
         setState(() => _user = nextUser);
@@ -110,6 +112,12 @@ class _AuthGateState extends State<AuthGate> {
         await _syncUserSession(nextUser);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _syncUserSession(User user) async {
@@ -126,6 +134,7 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (_user == null) return const LoginScreen();
     return ResponsiveShell(
+      key: ValueKey(_user!.id),
       themeMode: widget.themeMode,
       onThemeModeChanged: widget.onThemeModeChanged,
     );
