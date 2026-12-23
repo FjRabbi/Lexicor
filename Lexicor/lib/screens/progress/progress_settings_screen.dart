@@ -12,6 +12,7 @@ class ProgressSettingsScreen extends StatefulWidget {
   final bool showPronunciation;
   final ValueChanged<bool> onShowPronunciationChanged;
   final VoidCallback? onProfileUpdated;
+  final VoidCallback? onOpenGuide;
 
   const ProgressSettingsScreen({
     super.key,
@@ -21,6 +22,7 @@ class ProgressSettingsScreen extends StatefulWidget {
     required this.showPronunciation,
     required this.onShowPronunciationChanged,
     this.onProfileUpdated,
+    this.onOpenGuide,
   });
 
   @override
@@ -357,6 +359,20 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
                     subtitle: Text(isDark ? 'Dark theme active' : 'Clean Google Light theme active'),
                     value: isDark,
                     onChanged: (v) => widget.onThemeModeChanged(v ? ThemeMode.dark : ThemeMode.light),
+                  ),
+                  const Divider(),
+
+                  // Interactive App Guide
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    leading: Icon(Icons.school_outlined, color: cs.primary),
+                    title: const Text('Interactive App Guide', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Replay the step-by-step walkthrough anytime'),
+                    trailing: OutlinedButton(
+                      onPressed: widget.onOpenGuide,
+                      child: const Text('Open Guide'),
+                    ),
+                    onTap: widget.onOpenGuide,
                   ),
                   const Divider(),
 

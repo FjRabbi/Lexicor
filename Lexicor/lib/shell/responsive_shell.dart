@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../repositories/repository.dart';
 import '../services/audio_service.dart';
 import '../screens/phrasebook/phrasebook_screen.dart';
 import '../screens/practice/practice_screen.dart';
 import '../screens/progress/progress_settings_screen.dart';
+import '../widgets/interactive_guide_dialog.dart';
 import '../widgets/language_selector.dart';
 import '../widgets/lexicor_logo.dart';
 
@@ -29,11 +32,48 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
   bool _showPronunciation = true;
   UserProfile? _userProfile;
 
+  bool _guideChecked = false;
+
   @override
   void initState() {
     super.initState();
     AudioService().init();
     _loadUserProfile();
+    _maybeShowFirstTimeGuide();
+  }
+
+  Future<void> _maybeShowFirstTimeGuide() async {
+    if (_guideChecked) return;
+    _guideChecked = true;
+
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    final cloudDone = user.userMetadata?['onboarding_completed'] == true;
+    if (cloudDone) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final localKey = 'lexicor_guide_seen_${user.id}';
+    if (prefs.getBool(localKey) == true) return;
+
+    // Wait a moment for the first frame so the dialog animates smoothly
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+
+    await showInteractiveGuide(context);
+
+    // Persist completion both locally and in Supabase Auth metadata
+    await prefs.setBool(localKey, true);
+    try {
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(data: {'onboarding_completed': true}),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _openGuideManually() async {
+    if (!mounted) return;
+    await showInteractiveGuide(context);
   }
 
   Future<void> _loadUserProfile() async {
@@ -90,6 +130,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
         showPronunciation: _showPronunciation,
         onShowPronunciationChanged: (v) => setState(() => _showPronunciation = v),
         onProfileUpdated: _loadUserProfile,
+        onOpenGuide: _openGuideManually,
       ),
     ];
 
