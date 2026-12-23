@@ -362,7 +362,7 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Add phrase (English or ${langInfo.name})',
+                        'Add phrase',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -381,9 +381,9 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                               maxLines: 5,
                               keyboardType: TextInputType.multiline,
                               textInputAction: TextInputAction.newline,
-                              decoration: InputDecoration(
-                                hintText: 'Type or speak a sentence...',
-                                contentPadding: const EdgeInsets.symmetric(
+                              decoration: const InputDecoration(
+                                hintText: 'Type a phrase, or tap the mic to speak in English...',
+                                contentPadding: EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 12,
                                 ),
