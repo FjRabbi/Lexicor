@@ -242,7 +242,7 @@ class _InteractiveGuideDialogState extends State<InteractiveGuideDialog> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Your universal phrasebook for learning any language. Save a sentence once—Lexicor translates it naturally, adds pronunciation, reads it aloud, and helps you remember it.',
+          'Your universal phrasebook for learning any language. Save a sentence once. Lexicor translates it naturally, adds pronunciation, reads it aloud, and helps you remember it.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant, height: 1.45),
         ),
@@ -280,12 +280,12 @@ class _InteractiveGuideDialogState extends State<InteractiveGuideDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          '1. Add Any Phrase — Text or Voice',
+          '1. Add Any Phrase (Text or Voice)',
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
-          'On your Dashboard, type a word or full sentence in English OR your target language—or tap the Mic button to dictate naturally. Names (like "Khan") are preserved automatically.',
+          'On your Dashboard, type a word or full sentence in English or your target language, or tap the Mic button to dictate naturally. Names (like "Khan") are preserved automatically.',
           style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant, height: 1.4),
         ),
         const SizedBox(height: 16),
@@ -360,7 +360,7 @@ class _InteractiveGuideDialogState extends State<InteractiveGuideDialog> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Tip: Tap the mic button again to append more words to a long sentence—nothing you already said gets lost!',
+          'Tip: Tap the mic button again to append more words to a long sentence. Nothing you already said gets lost.',
           style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
         ),
       ],
@@ -381,7 +381,7 @@ class _InteractiveGuideDialogState extends State<InteractiveGuideDialog> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Switch the language dropdown at the top anytime—your entire library automatically translates with English-readable pronunciation. Try switching below and tap the speaker!',
+          'Switch the language dropdown at the top anytime. Your entire library automatically translates with easy English pronunciation. Try switching below and tap the speaker.',
           style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant, height: 1.4),
         ),
         const SizedBox(height: 14),
@@ -615,7 +615,7 @@ class _InteractiveGuideDialogState extends State<InteractiveGuideDialog> {
         _InfoRow(
           icon: Icons.edit_outlined,
           title: 'Edit & Delete Sync Everywhere',
-          subtitle: 'Editing or deleting a phrase updates every language automatically—never twice.',
+          subtitle: 'Editing or deleting a phrase updates every language automatically.',
         ),
         const SizedBox(height: 12),
         _InfoRow(

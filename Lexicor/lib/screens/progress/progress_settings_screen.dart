@@ -365,9 +365,8 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
                   // Interactive App Guide
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    leading: Icon(Icons.school_outlined, color: cs.primary),
                     title: const Text('Interactive App Guide', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Replay the step-by-step walkthrough anytime'),
+                    subtitle: const Text('Replay the guided walkthrough anytime'),
                     trailing: OutlinedButton(
                       onPressed: widget.onOpenGuide,
                       child: const Text('Open Guide'),
