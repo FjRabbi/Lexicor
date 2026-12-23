@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'theme/app_theme.dart';
 import 'shell/responsive_shell.dart';
 import 'repositories/repository.dart';
+import 'widgets/lexicor_logo.dart';
 
 const String _kThemePrefsKey = 'lexicor_theme_mode';
 
@@ -247,23 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: cs.primary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'L',
-                            style: TextStyle(
-                              color: cs.onPrimary,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                        const LexicorLogo(size: 46),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

@@ -6,6 +6,7 @@ import '../screens/phrasebook/phrasebook_screen.dart';
 import '../screens/practice/practice_screen.dart';
 import '../screens/progress/progress_settings_screen.dart';
 import '../widgets/language_selector.dart';
+import '../widgets/lexicor_logo.dart';
 
 class ResponsiveShell extends StatefulWidget {
   final ThemeMode themeMode;
@@ -107,24 +108,8 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
               child: Row(
                 children: [
                   // Brand
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: cs.primary,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'L',
-                      style: TextStyle(
-                        color: cs.onPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                  const LexicorLogo(size: 32),
+                  const SizedBox(width: 8),
                   Text(
                     'Lexicor',
                     style: TextStyle(

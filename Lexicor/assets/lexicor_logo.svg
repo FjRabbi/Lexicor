@@ -1,0 +1,10 @@
+<svg width="512" height="512" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Vertical Blue Ribbon -->
+  <path d="M22 14H48C51.314 14 54 16.686 54 20V74L22 106V20C22 16.686 24.686 14 28 14H22Z" fill="#1A73E8"/>
+  <!-- Horizontal Cyan Ribbon -->
+  <path d="M22 106L54 74H100C103.314 74 106 76.686 106 80V100C106 103.314 103.314 106 100 106H22Z" fill="#06B6D4"/>
+  <!-- Deep-Blue Corner Fold Facet -->
+  <path d="M22 74H54L22 106V74Z" fill="#1255B8"/>
+  <!-- Floating Spark Diamond -->
+  <path d="M84 22L96 34L84 46L72 34L84 22Z" fill="#06B6D4"/>
+</svg>
