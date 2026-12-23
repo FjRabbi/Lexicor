@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../../models/language_info.dart';
 import '../../models/models.dart';
 import '../../repositories/repository.dart';
 import '../../services/audio_service.dart';
+import '../../services/pronunciation_scorer.dart';
 import '../../services/translation_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -26,6 +28,7 @@ class PracticeScreen extends StatefulWidget {
 class _PracticeScreenState extends State<PracticeScreen> {
   final SupabaseRepository _repo = SupabaseRepository();
   final AudioService _audio = AudioService();
+  final SpeechToText _speech = SpeechToText();
   final FocusNode _focusNode = FocusNode();
 
   List<Sentence> _queue = [];
@@ -36,6 +39,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
   bool _isFlipped = false;
   bool _isAdvancing = false;
   bool _autoPlay = false;
+  bool _speechAvailable = false;
+  bool _isListening = false;
+  String _spokenText = '';
+  PronunciationScore? _pronScore;
   late bool _showPronHint;
 
   @override
@@ -58,8 +65,92 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   void dispose() {
+    _speech.stop();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  Future<bool> _ensureSpeechReady() async {
+    if (_speechAvailable) return true;
+    try {
+      final ok = await _speech.initialize(
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            if (mounted) setState(() => _isListening = false);
+          }
+        },
+        onError: (_) {
+          if (mounted) setState(() => _isListening = false);
+        },
+      );
+      if (mounted) setState(() => _speechAvailable = ok);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _toggleSpeakCheck(Sentence card, LanguageInfo langInfo) async {
+    if (_isListening) {
+      await _speech.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+
+    await _audio.stop();
+    final ready = await _ensureSpeechReady();
+    if (!ready) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Speech check works best in Chrome or Edge on a device with a microphone.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isListening = true;
+      _spokenText = '';
+      _pronScore = null;
+    });
+
+    await _speech.listen(
+      localeId: langInfo.ttsLocale,
+      onResult: (result) {
+        if (!mounted) return;
+        final heard = result.recognizedWords.trim();
+        setState(() {
+          _spokenText = heard;
+          if (heard.isNotEmpty) {
+            _pronScore = PronunciationScorer.score(
+              target: card.targetText,
+              spoken: heard,
+              langCode: langInfo.code,
+            );
+          }
+        });
+      },
+      listenOptions: SpeechListenOptions(
+        listenFor: const Duration(seconds: 15),
+        pauseFor: const Duration(seconds: 3),
+        partialResults: true,
+        cancelOnError: true,
+      ),
+    );
+  }
+
+  void _resetSpeechState() {
+    if (_isListening) {
+      _speech.stop();
+    }
+    _isListening = false;
+    _spokenText = '';
+    _pronScore = null;
   }
 
   Future<void> _loadQueue() async {
@@ -73,6 +164,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
           _reviewed = 0;
           _gotIt = 0;
           _isFlipped = false;
+          _resetSpeechState();
           _isLoading = false;
         });
         _focusNode.requestFocus();
@@ -93,6 +185,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
       if (isEasy) _gotIt++;
       _index++;
       _isFlipped = false;
+      _resetSpeechState();
     });
 
     if (_autoPlay && _index < _queue.length) {
@@ -314,6 +407,21 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                 label: Text('Listen in ${langInfo.name}'),
                               ),
                               OutlinedButton.icon(
+                                onPressed: () => _toggleSpeakCheck(card, langInfo),
+                                style: _isListening
+                                    ? OutlinedButton.styleFrom(
+                                        backgroundColor: cs.primary.withValues(alpha: 0.12),
+                                        side: BorderSide(color: cs.primary),
+                                      )
+                                    : null,
+                                icon: Icon(
+                                  _isListening ? Icons.stop_circle_outlined : Icons.mic_none,
+                                  size: 18,
+                                  color: _isListening ? cs.primary : cs.onSurfaceVariant,
+                                ),
+                                label: Text(_isListening ? 'Stop' : 'Speak'),
+                              ),
+                              OutlinedButton.icon(
                                 onPressed: () {
                                   final pron = card.phonetics.isNotEmpty
                                       ? card.phonetics
@@ -338,6 +446,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
                               ),
                             ],
                           ),
+
+                          if (_isListening || _pronScore != null) ...[
+                            const SizedBox(height: 16),
+                            _PronunciationFeedbackBox(
+                              isListening: _isListening,
+                              langName: langInfo.name,
+                              isRtl: langInfo.isRtl,
+                              spokenText: _spokenText,
+                              score: _pronScore,
+                            ),
+                          ],
 
                           if (_isFlipped) ...[
                             const SizedBox(height: 28),
@@ -424,6 +543,115 @@ class _PracticeScreenState extends State<PracticeScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PronunciationFeedbackBox extends StatelessWidget {
+  final bool isListening;
+  final String langName;
+  final bool isRtl;
+  final String spokenText;
+  final PronunciationScore? score;
+
+  const _PronunciationFeedbackBox({
+    required this.isListening,
+    required this.langName,
+    required this.isRtl,
+    required this.spokenText,
+    required this.score,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pct = score?.percent ?? 0;
+    final badgeColor = pct >= 85
+        ? AppTheme.googleGreen
+        : (pct >= 60 ? AppTheme.googleAmber : cs.error);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isListening ? cs.primary : cs.outlineVariant,
+        ),
+      ),
+      child: Column(
+        children: [
+          if (isListening && spokenText.isEmpty)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.graphic_eq, size: 16, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(
+                  'Listening in $langName...',
+                  style: TextStyle(fontSize: 13, color: cs.primary, fontWeight: FontWeight.w500),
+                ),
+              ],
+            )
+          else if (score != null) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${score!.percent}% ${score!.label}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: badgeColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'You said: ${score!.spoken}',
+              textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+            ),
+            if (score!.wordMatches.length > 1) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: score!.wordMatches.map((wm) {
+                  final color = wm.matched ? AppTheme.googleGreen : cs.error;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      wm.word,
+                      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ],
+        ],
       ),
     );
   }
