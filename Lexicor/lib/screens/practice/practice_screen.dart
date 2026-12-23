@@ -44,6 +44,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
   bool _isListening = false;
   String _spokenText = '';
   String? _speechNotice;
+  String _activeTargetText = '';
+  String _activeLangCode = '';
   Timer? _speechWatchdog;
   PronunciationScore? _pronScore;
   late bool _showPronHint;
@@ -116,7 +118,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (!mounted) return;
     setState(() {
       _isListening = false;
-      if (timedOut && _spokenText.isEmpty) {
+      if (_spokenText.isNotEmpty && _activeTargetText.isNotEmpty) {
+        _pronScore = PronunciationScorer.score(
+          target: _activeTargetText,
+          spoken: _spokenText,
+          langCode: _activeLangCode,
+        );
+      } else if (timedOut && _spokenText.isEmpty) {
         _speechNotice = 'No voice captured. Check microphone permission or try speaking right after tapping Speak.';
       }
     });
@@ -153,10 +161,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
       _spokenText = '';
       _speechNotice = null;
       _pronScore = null;
+      _activeTargetText = card.targetText;
+      _activeLangCode = langInfo.code;
     });
 
-    // Hard timeout so mobile browsers can never get stuck listening forever
-    _armWatchdog(const Duration(seconds: 7));
+    // Wait up to 9s for speech to begin so learners have time to read and start
+    _armWatchdog(const Duration(seconds: 9));
 
     try {
       await _speech.listen(
@@ -167,24 +177,20 @@ class _PracticeScreenState extends State<PracticeScreen> {
             setState(() {
               _spokenText = heard;
               _speechNotice = null;
-              _pronScore = PronunciationScorer.score(
-                target: card.targetText,
-                spoken: heard,
-                langCode: langInfo.code,
-              );
             });
-            // Stop cleanly right after final result, or 2.2s after last spoken word
+            // Wait until speech finishes before showing the score.
+            // On finalResult, stop & score immediately; otherwise wait 3.5s after last word.
             if (result.finalResult) {
               _finishListening();
             } else {
-              _armWatchdog(const Duration(milliseconds: 2200));
+              _armWatchdog(const Duration(milliseconds: 3500));
             }
           }
         },
         listenOptions: SpeechListenOptions(
           localeId: langInfo.ttsLocale,
-          listenFor: const Duration(seconds: 10),
-          pauseFor: const Duration(seconds: 2),
+          listenFor: const Duration(seconds: 20),
+          pauseFor: const Duration(seconds: 4),
           partialResults: true,
           cancelOnError: true,
         ),
@@ -644,18 +650,28 @@ class _PronunciationFeedbackBox extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (isListening && spokenText.isEmpty)
+          if (isListening) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.graphic_eq, size: 16, color: cs.primary),
                 const SizedBox(width: 6),
                 Text(
-                  'Listening in $langName...',
+                  spokenText.isEmpty ? 'Listening in $langName...' : 'Listening... tap Stop when finished',
                   style: TextStyle(fontSize: 13, color: cs.primary, fontWeight: FontWeight.w500),
                 ),
               ],
-            )
+            ),
+            if (spokenText.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                spokenText,
+                textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: cs.onSurface),
+              ),
+            ],
+          ]
           else if (notice != null && score == null)
             Text(
               notice!,
