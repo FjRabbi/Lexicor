@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -42,6 +43,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
   bool _speechAvailable = false;
   bool _isListening = false;
   String _spokenText = '';
+  String? _speechNotice;
+  Timer? _speechWatchdog;
   PronunciationScore? _pronScore;
   late bool _showPronHint;
 
@@ -49,6 +52,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   void initState() {
     super.initState();
     _showPronHint = widget.showPronunciation;
+    _ensureSpeechReady();
     _loadQueue();
   }
 
@@ -65,6 +69,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   void dispose() {
+    _speechWatchdog?.cancel();
     _speech.stop();
     _focusNode.dispose();
     super.dispose();
@@ -76,11 +81,26 @@ class _PracticeScreenState extends State<PracticeScreen> {
       final ok = await _speech.initialize(
         onStatus: (status) {
           if (status == 'done' || status == 'notListening') {
-            if (mounted) setState(() => _isListening = false);
+            _finishListening();
           }
         },
-        onError: (_) {
-          if (mounted) setState(() => _isListening = false);
+        onError: (err) {
+          _speechWatchdog?.cancel();
+          if (mounted) {
+            setState(() {
+              _isListening = false;
+              if (_spokenText.isEmpty) {
+                final msg = err.errorMsg.toLowerCase();
+                if (msg.contains('not-allowed') || msg.contains('permission')) {
+                  _speechNotice = 'Microphone permission was blocked by your browser.';
+                } else if (msg.contains('language')) {
+                  _speechNotice = 'Your mobile browser does not support speech recognition for this language.';
+                } else {
+                  _speechNotice = 'No speech detected. Tap Speak and try again closer to the mic.';
+                }
+              }
+            });
+          }
         },
       );
       if (mounted) setState(() => _speechAvailable = ok);
@@ -90,10 +110,30 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
   }
 
+  void _finishListening({bool timedOut = false}) {
+    _speechWatchdog?.cancel();
+    _speech.stop();
+    if (!mounted) return;
+    setState(() {
+      _isListening = false;
+      if (timedOut && _spokenText.isEmpty) {
+        _speechNotice = 'No voice captured. Check microphone permission or try speaking right after tapping Speak.';
+      }
+    });
+  }
+
+  void _armWatchdog(Duration duration) {
+    _speechWatchdog?.cancel();
+    _speechWatchdog = Timer(duration, () {
+      if (_isListening) {
+        _finishListening(timedOut: _spokenText.isEmpty);
+      }
+    });
+  }
+
   Future<void> _toggleSpeakCheck(Sentence card, LanguageInfo langInfo) async {
     if (_isListening) {
-      await _speech.stop();
-      if (mounted) setState(() => _isListening = false);
+      _finishListening();
       return;
     }
 
@@ -101,14 +141,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
     final ready = await _ensureSpeechReady();
     if (!ready) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Speech check works best in Chrome or Edge on a device with a microphone.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      setState(() {
+        _speechNotice = 'Speech recognition is not supported in this browser. Try Chrome on desktop or Android.';
+      });
       return;
     }
 
@@ -116,40 +151,57 @@ class _PracticeScreenState extends State<PracticeScreen> {
     setState(() {
       _isListening = true;
       _spokenText = '';
+      _speechNotice = null;
       _pronScore = null;
     });
 
-    await _speech.listen(
-      onResult: (result) {
-        if (!mounted) return;
-        final heard = result.recognizedWords.trim();
-        setState(() {
-          _spokenText = heard;
+    // Hard timeout so mobile browsers can never get stuck listening forever
+    _armWatchdog(const Duration(seconds: 7));
+
+    try {
+      await _speech.listen(
+        onResult: (result) {
+          if (!mounted) return;
+          final heard = result.recognizedWords.trim();
           if (heard.isNotEmpty) {
-            _pronScore = PronunciationScorer.score(
-              target: card.targetText,
-              spoken: heard,
-              langCode: langInfo.code,
-            );
+            setState(() {
+              _spokenText = heard;
+              _speechNotice = null;
+              _pronScore = PronunciationScorer.score(
+                target: card.targetText,
+                spoken: heard,
+                langCode: langInfo.code,
+              );
+            });
+            // Stop cleanly right after final result, or 2.2s after last spoken word
+            if (result.finalResult) {
+              _finishListening();
+            } else {
+              _armWatchdog(const Duration(milliseconds: 2200));
+            }
           }
-        });
-      },
-      listenOptions: SpeechListenOptions(
-        localeId: langInfo.ttsLocale,
-        listenFor: const Duration(seconds: 15),
-        pauseFor: const Duration(seconds: 3),
-        partialResults: true,
-        cancelOnError: true,
-      ),
-    );
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: langInfo.ttsLocale,
+          listenFor: const Duration(seconds: 10),
+          pauseFor: const Duration(seconds: 2),
+          partialResults: true,
+          cancelOnError: true,
+        ),
+      );
+    } catch (_) {
+      _finishListening(timedOut: true);
+    }
   }
 
   void _resetSpeechState() {
+    _speechWatchdog?.cancel();
     if (_isListening) {
       _speech.stop();
     }
     _isListening = false;
     _spokenText = '';
+    _speechNotice = null;
     _pronScore = null;
   }
 
@@ -453,13 +505,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             ],
                           ),
 
-                          if (_isListening || _pronScore != null) ...[
+                          if (_isListening || _pronScore != null || _speechNotice != null) ...[
                             const SizedBox(height: 16),
                             _PronunciationFeedbackBox(
                               isListening: _isListening,
                               langName: langInfo.name,
                               isRtl: langInfo.isRtl,
                               spokenText: _spokenText,
+                              notice: _speechNotice,
                               score: _pronScore,
                             ),
                           ],
@@ -559,6 +612,7 @@ class _PronunciationFeedbackBox extends StatelessWidget {
   final String langName;
   final bool isRtl;
   final String spokenText;
+  final String? notice;
   final PronunciationScore? score;
 
   const _PronunciationFeedbackBox({
@@ -566,6 +620,7 @@ class _PronunciationFeedbackBox extends StatelessWidget {
     required this.langName,
     required this.isRtl,
     required this.spokenText,
+    required this.notice,
     required this.score,
   });
 
@@ -600,6 +655,12 @@ class _PronunciationFeedbackBox extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: cs.primary, fontWeight: FontWeight.w500),
                 ),
               ],
+            )
+          else if (notice != null && score == null)
+            Text(
+              notice!,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
             )
           else if (score != null) ...[
             Row(
