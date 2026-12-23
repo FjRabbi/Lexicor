@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/models.dart';
 import '../../repositories/repository.dart';
+import '../../services/audio_service.dart';
 
 class ProgressSettingsScreen extends StatefulWidget {
   final String currentLanguage;
@@ -35,6 +36,7 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
   UserProfile? _profile;
   String _displayName = '';
   String _avatarUrl = '';
+  int _cachedAudioCount = 0;
   bool _isLoading = true;
   bool _isUpdatingProfile = false;
 
@@ -59,11 +61,13 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
           (meta['picture'] as String?)?.trim() ??
           '';
 
+      final cachedCount = await AudioService().getCachedClipCount();
       if (mounted) {
         setState(() {
           _profile = p;
           _displayName = metaName.isNotEmpty ? metaName : p.displayName;
           _avatarUrl = metaAvatar;
+          _cachedAudioCount = cachedCount;
           _isLoading = false;
         });
       }
@@ -372,6 +376,30 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
                       child: const Text('Open Guide'),
                     ),
                     onTap: widget.onOpenGuide,
+                  ),
+                  const Divider(),
+
+                  // Client-side Audio Cache
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    title: const Text('Audio Cache', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      _cachedAudioCount == 0
+                          ? 'No audio clips stored on this device'
+                          : '$_cachedAudioCount recent clips cached on this device for fast replay',
+                    ),
+                    trailing: OutlinedButton(
+                      onPressed: _cachedAudioCount == 0
+                          ? null
+                          : () async {
+                              await AudioService().clearCache();
+                              if (mounted) {
+                                setState(() => _cachedAudioCount = 0);
+                                _showSnack('Audio cache cleared');
+                              }
+                            },
+                      child: const Text('Clear'),
+                    ),
                   ),
                   const Divider(),
 

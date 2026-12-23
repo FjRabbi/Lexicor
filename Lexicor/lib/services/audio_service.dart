@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import '../models/language_info.dart';
+import 'audio_cache.dart';
 
 class AudioService {
   static final AudioService _instance = AudioService._internal();
@@ -11,12 +13,12 @@ class AudioService {
       'https://xkavefrvdrmpjzjrldyd.supabase.co/functions/v1/tts';
 
   final FlutterTts _flutterTts = FlutterTts();
+  final AudioCache _cache = AudioCache();
   AudioPlayer? _audioPlayer;
   int _playbackToken = 0;
 
   AudioService._internal();
 
-  /// No-op init kept for API compatibility; audio is ready immediately.
   Future<void> init() async {
     try {
       await _flutterTts.setSpeechRate(kIsWeb ? 1.0 : 0.52);
@@ -30,11 +32,10 @@ class AudioService {
     return LanguageInfo.fromCode(normalized).translateCode;
   }
 
-  /// Speaks [text] in [langCode] reliably across ALL 12 languages + English.
-  ///
-  /// Uses a fresh AudioPlayer per request against our CORS-free cached TTS proxy
-  /// so switching languages (e.g. Arabic -> Portuguese -> Russian) NEVER replays
-  /// stale buffered audio from a previous language, and works identically on Web & Mobile.
+  /// Speaks [text] in [langCode].
+  /// 1. Checks the fast client-side cache (RAM, then device/browser disk).
+  /// 2. Only calls the TTS proxy on a cache miss, then saves the clip locally.
+  /// Uses ZERO Supabase storage.
   Future<void> speak(String text, String langCode) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
@@ -45,20 +46,37 @@ class AudioService {
 
     final tl = _resolveTtsQueryLang(langCode);
     final clipped = trimmed.length > 200 ? trimmed.substring(0, 200) : trimmed;
-    final url =
-        '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
+    final cacheKey = AudioCache.buildKey(tl, clipped);
 
     try {
+      // Check local cache first for instant repeat playback
+      String? dataUri = await _cache.getDataUri(cacheKey);
+      if (token != _playbackToken) return;
+
+      if (dataUri == null) {
+        final url =
+            '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
+        final response = await http.get(Uri.parse(url));
+        if (token != _playbackToken) return;
+
+        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+          dataUri = await _cache.putBytes(cacheKey, response.bodyBytes);
+          if (token != _playbackToken) return;
+        } else {
+          throw Exception('TTS proxy returned HTTP ${response.statusCode}');
+        }
+      }
+
       final player = AudioPlayer();
       _audioPlayer = player;
-      await player.setUrl(url);
+      await player.setUrl(dataUri);
       if (token != _playbackToken) {
         await player.dispose();
         return;
       }
       await player.play();
     } catch (e) {
-      debugPrint('Proxy TTS failed ($tl), falling back to device TTS: $e');
+      debugPrint('Cached/Proxy TTS failed ($tl), falling back to device TTS: $e');
       if (token != _playbackToken) return;
       try {
         final locale = langCode.toLowerCase() == 'en'
@@ -74,6 +92,10 @@ class AudioService {
 
   Future<void> playAudio(String text, [String langCode = 'en']) =>
       speak(text, langCode);
+
+  Future<int> getCachedClipCount() => _cache.getCachedCount();
+
+  Future<void> clearCache() => _cache.clear();
 
   Future<void> stop() async {
     try {
