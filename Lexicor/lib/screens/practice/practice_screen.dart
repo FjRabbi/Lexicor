@@ -34,6 +34,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   int _gotIt = 0;
   bool _isLoading = true;
   bool _isFlipped = false;
+  bool _isAdvancing = false;
   bool _autoPlay = false;
   late bool _showPronHint;
 
@@ -82,19 +83,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Future<void> _rate(bool isEasy) async {
-    if (_index >= _queue.length) return;
+    if (_index >= _queue.length || _isAdvancing) return;
+    _isAdvancing = true;
     final card = _queue[_index];
 
-    await _repo.logReview(
-      card.id,
-      isEasy,
-      card.repetitions,
-      card.easeFactor,
-      card.intervalDays,
-    );
-    widget.onReviewLogged?.call();
-
-    if (!mounted) return;
+    // Advance immediately with the next card closed (prevents double-tap revealing it)
     setState(() {
       _reviewed++;
       if (isEasy) _gotIt++;
@@ -104,6 +97,23 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
     if (_autoPlay && _index < _queue.length) {
       _audio.speak(_queue[_index].targetText, widget.currentLanguage);
+    }
+
+    try {
+      await _repo.logReview(
+        card.id,
+        isEasy,
+        card.repetitions,
+        card.easeFactor,
+        card.intervalDays,
+      );
+      widget.onReviewLogged?.call();
+    } catch (_) {
+      // Keep UX smooth even if logging has a transient error
+    } finally {
+      // Small guard window so accidental double-clicks don't trigger on the new card
+      await Future.delayed(const Duration(milliseconds: 220));
+      _isAdvancing = false;
     }
   }
 
@@ -232,7 +242,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 Card(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => setState(() => _isFlipped = !_isFlipped),
+                    onTap: () {
+                      if (_isAdvancing) return;
+                      setState(() => _isFlipped = !_isFlipped);
+                    },
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: Column(
