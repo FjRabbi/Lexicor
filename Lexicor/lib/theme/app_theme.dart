@@ -10,28 +10,33 @@ class AppTheme {
 
   static ThemeData light() {
     final base = ThemeData.light(useMaterial3: true);
+    const creamBackground = Color(0xFFF6F1E7);
+    const creamSurface = Color(0xFFFFFDF8);
+    const creamInput = Color(0xFFEFE9DD);
+    const creamContainerHighest = Color(0xFFE8E0D1);
     const scheme = ColorScheme.light(
       primary: googleBlue,
       onPrimary: Colors.white,
-      secondary: Color(0xFFE8F0FE),
+      secondary: Color(0xFFE6EEF9),
       onSecondary: googleBlue,
-      surface: Colors.white,
-      onSurface: Color(0xFF202124),
-      onSurfaceVariant: Color(0xFF5F6368),
-      outline: Color(0xFFDADCE0),
-      outlineVariant: Color(0xFFE8EAED),
+      surface: creamSurface,
+      surfaceContainerHighest: creamContainerHighest,
+      onSurface: Color(0xFF2B2620),
+      onSurfaceVariant: Color(0xFF665E53),
+      outline: Color(0xFFDFD6C5),
+      outlineVariant: Color(0xFFEAE2D3),
       error: googleRed,
     );
 
     return base.copyWith(
       colorScheme: scheme,
-      scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+      scaffoldBackgroundColor: creamBackground,
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: scheme.onSurface,
         displayColor: scheme.onSurface,
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: creamSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -41,7 +46,7 @@ class AppTheme {
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF1F3F4),
+        fillColor: creamInput,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: scheme.outline),
