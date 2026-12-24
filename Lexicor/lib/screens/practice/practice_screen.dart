@@ -9,6 +9,9 @@ import '../../services/audio_service.dart';
 import '../../services/pronunciation_scorer.dart';
 import '../../services/translation_service.dart';
 import '../../theme/app_theme.dart';
+import 'shadowing_view.dart';
+
+enum _PracticeMode { flashcards, shadowing }
 
 class PracticeScreen extends StatefulWidget {
   final String currentLanguage;
@@ -52,6 +55,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   Timer? _speechWatchdog;
   PronunciationScore? _pronScore;
   late bool _showPronHint;
+  _PracticeMode _mode = _PracticeMode.flashcards;
 
   @override
   void initState() {
@@ -358,8 +362,73 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return KeyEventResult.ignored;
   }
 
+  void _switchMode(_PracticeMode nextMode) {
+    if (_mode == nextMode) return;
+    _resetSpeechState();
+    _audio.stop();
+    setState(() => _mode = nextMode);
+  }
+
+  Widget _buildModeSwitcher(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHighest.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ModePill(
+              icon: Icons.style_outlined,
+              label: 'Flashcards',
+              selected: _mode == _PracticeMode.flashcards,
+              onTap: () => _switchMode(_PracticeMode.flashcards),
+            ),
+            const SizedBox(width: 4),
+            _ModePill(
+              icon: Icons.graphic_eq,
+              label: 'Shadowing',
+              selected: _mode == _PracticeMode.shadowing,
+              onTap: () => _switchMode(_PracticeMode.shadowing),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final switcher = _buildModeSwitcher(context);
+
+    if (_mode == _PracticeMode.shadowing) {
+      return Column(
+        children: [
+          switcher,
+          Expanded(
+            child: ShadowingView(
+              currentLanguage: widget.currentLanguage,
+              showPronunciation: widget.showPronunciation,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        switcher,
+        Expanded(child: _buildFlashcardsBody(context)),
+      ],
+    );
+  }
+
+  Widget _buildFlashcardsBody(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final langInfo = LanguageInfo.fromCode(widget.currentLanguage);
 
@@ -713,6 +782,55 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModePill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ModePill({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? cs.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? cs.onPrimary : cs.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? cs.onPrimary : cs.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ),

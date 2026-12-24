@@ -37,22 +37,32 @@ class AudioService {
   /// 1. Checks the fast client-side cache (RAM, then device/browser disk).
   /// 2. Only calls the TTS proxy on a cache miss, then saves the clip locally.
   /// Uses ZERO Supabase storage.
-  Future<void> speak(String text, String langCode) async {
+  ///
+  /// When [waitForCompletion] is true, awaits until playback finishes and
+  /// returns the actual (or estimated) playback [Duration]. Returns `null` if
+  /// playback was cancelled by a newer call or [stop].
+  Future<Duration?> speak(
+    String text,
+    String langCode, {
+    double speed = 1.0,
+    bool waitForCompletion = false,
+  }) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return null;
 
+    await _stopInternal();
     final token = ++_playbackToken;
-    await stop();
-    if (token != _playbackToken) return;
 
     final tl = _resolveTtsQueryLang(langCode);
     final clipped = trimmed.length > 200 ? trimmed.substring(0, 200) : trimmed;
     final cacheKey = AudioCache.buildKey(tl, clipped);
+    final clampedSpeed = speed.clamp(0.5, 2.0);
+    final startedAt = DateTime.now();
 
     try {
       // Check local cache first for instant repeat playback
       String? dataUri = await _cache.getDataUri(cacheKey);
-      if (token != _playbackToken) return;
+      if (token != _playbackToken) return null;
 
       if (dataUri == null) {
         final accessToken = Supabase.instance.client.auth.currentSession?.accessToken;
@@ -65,11 +75,11 @@ class AudioService {
           Uri.parse(url),
           headers: {'Authorization': 'Bearer $accessToken'},
         );
-        if (token != _playbackToken) return;
+        if (token != _playbackToken) return null;
 
         if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
           dataUri = await _cache.putBytes(cacheKey, response.bodyBytes);
-          if (token != _playbackToken) return;
+          if (token != _playbackToken) return null;
         } else {
           throw Exception('TTS proxy returned HTTP ${response.statusCode}');
         }
@@ -77,24 +87,71 @@ class AudioService {
 
       final player = AudioPlayer();
       _audioPlayer = player;
-      await player.setUrl(dataUri);
+      final loadedDuration = await player.setUrl(dataUri);
       if (token != _playbackToken) {
         await player.dispose();
-        return;
+        return null;
       }
+
+      if (clampedSpeed != 1.0) {
+        try {
+          await player.setSpeed(clampedSpeed);
+        } catch (_) {}
+      }
+
+      final playStartedAt = DateTime.now();
+      if (!waitForCompletion) {
+        await player.play();
+        return loadedDuration;
+      }
+
+      // Wait until the clip actually finishes (or is stopped/cancelled).
+      final completionFuture = player.processingStateStream.firstWhere(
+        (state) => state == ProcessingState.completed,
+      );
       await player.play();
+      if (token != _playbackToken) return null;
+
+      try {
+        await completionFuture.timeout(const Duration(seconds: 25));
+      } catch (_) {}
+
+      if (token != _playbackToken) return null;
+
+      if (loadedDuration != null && loadedDuration.inMilliseconds > 0) {
+        return Duration(
+          milliseconds: (loadedDuration.inMilliseconds / clampedSpeed).round(),
+        );
+      }
+      return DateTime.now().difference(playStartedAt);
     } catch (e) {
       debugPrint('Cached/Proxy TTS failed ($tl), falling back to device TTS: $e');
-      if (token != _playbackToken) return;
+      if (token != _playbackToken) return null;
       try {
         final locale = langCode.toLowerCase() == 'en'
             ? 'en-US'
             : LanguageInfo.fromCode(langCode).ttsLocale;
         await _flutterTts.setLanguage(locale);
+        final baseRate = kIsWeb ? 1.0 : 0.52;
+        await _flutterTts.setSpeechRate((baseRate * clampedSpeed).clamp(0.25, 2.0));
+        if (waitForCompletion) {
+          await _flutterTts.awaitSpeakCompletion(true);
+        }
+        final playStartedAt = DateTime.now();
         await _flutterTts.speak(clipped);
+        if (token != _playbackToken) return null;
+        if (waitForCompletion) {
+          final elapsed = DateTime.now().difference(playStartedAt);
+          if (elapsed.inMilliseconds > 300) return elapsed;
+          // Fallback estimate when a platform reports instant return
+          final estMs = ((clipped.length * 75) / clampedSpeed).round().clamp(1200, 8000);
+          return Duration(milliseconds: estMs);
+        }
       } catch (e2) {
         debugPrint('Device TTS fallback error: $e2');
       }
+      if (token != _playbackToken) return null;
+      return DateTime.now().difference(startedAt);
     }
   }
 
@@ -105,7 +162,7 @@ class AudioService {
 
   Future<void> clearCache() => _cache.clear();
 
-  Future<void> stop() async {
+  Future<void> _stopInternal() async {
     try {
       await _flutterTts.stop();
     } catch (_) {}
@@ -117,5 +174,11 @@ class AudioService {
         await old.dispose();
       } catch (_) {}
     }
+  }
+
+  /// Cancels any active audio playback immediately and invalidates in-flight calls.
+  Future<void> stop() async {
+    _playbackToken++;
+    await _stopInternal();
   }
 }
