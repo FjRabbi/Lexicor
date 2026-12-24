@@ -10,68 +10,67 @@ class AppTheme {
 
   static ThemeData light() {
     final base = ThemeData.light(useMaterial3: true);
-    const alabasterBg = Color(0xFFF7F7F5);
-    const pureCard = Color(0xFFFFFFFF);
-    const softMist = Color(0xFFF2F2EE);
-    const containerHighest = Color(0xFFECECE7);
-    const refinedBlue = Color(0xFF2563EB);
-    const hairlineBorder = Color(0xFFE4E4DF);
-    const subtleDivider = Color(0xFFEEEEEC);
+    const mistCanvas = Color(0xFFEDF0F4);
+    const mistCard = Color(0xFFF6F8FA);
+    const mistInput = Color(0xFFE6EAEF);
+    const mistContainerHighest = Color(0xFFE1E5EB);
+    const slateBlue = Color(0xFF2563EB);
+    const mistBorder = Color(0xFFD5DBE3);
+    const mistDivider = Color(0xFFE2E6EC);
 
     const scheme = ColorScheme.light(
-      primary: refinedBlue,
+      primary: slateBlue,
       onPrimary: Colors.white,
-      secondary: Color(0xFFEFF4FF),
-      onSecondary: refinedBlue,
-      surface: pureCard,
-      surfaceContainerHighest: containerHighest,
-      onSurface: Color(0xFF18181B),
-      onSurfaceVariant: Color(0xFF64646B),
-      outline: hairlineBorder,
-      outlineVariant: subtleDivider,
+      secondary: Color(0xFFDCE8FD),
+      onSecondary: slateBlue,
+      surface: mistCard,
+      surfaceContainerHighest: mistContainerHighest,
+      onSurface: Color(0xFF17202E),
+      onSurfaceVariant: Color(0xFF5A6577),
+      outline: mistBorder,
+      outlineVariant: mistDivider,
       error: Color(0xFFDC2626),
     );
 
     return base.copyWith(
       colorScheme: scheme,
-      scaffoldBackgroundColor: alabasterBg,
+      scaffoldBackgroundColor: mistCanvas,
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: scheme.onSurface,
         displayColor: scheme.onSurface,
       ),
       cardTheme: CardThemeData(
-        color: pureCard,
+        color: mistCard,
         elevation: 0,
-        shadowColor: const Color(0x14000000),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: hairlineBorder, width: 1),
+          side: const BorderSide(color: mistBorder, width: 1),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: subtleDivider, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(color: mistDivider, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: softMist,
+        fillColor: mistInput,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: hairlineBorder),
+          borderSide: const BorderSide(color: mistBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: hairlineBorder),
+          borderSide: const BorderSide(color: mistBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: refinedBlue, width: 1.5),
+          borderSide: const BorderSide(color: slateBlue, width: 1.5),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
-          side: const BorderSide(color: hairlineBorder),
+          side: const BorderSide(color: mistBorder),
         ),
-        selectedColor: const Color(0xFFEFF4FF),
-        backgroundColor: pureCard,
+        selectedColor: const Color(0xFFDCE8FD),
+        backgroundColor: mistCard,
       ),
     );
   }
