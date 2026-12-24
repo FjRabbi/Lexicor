@@ -121,6 +121,24 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
     }
   }
 
+  bool _isValidImageBytes(List<int> bytes) {
+    if (bytes.length < 12) return false;
+    // JPEG: FF D8 FF
+    final isJpeg = bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+    // PNG: 89 50 4E 47
+    final isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    // WebP: RIFF....WEBP
+    final isWebp = bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50;
+    return isJpeg || isPng || isWebp;
+  }
+
   Future<void> _pickAvatarPhoto() async {
     try {
       final file = await _picker.pickImage(
@@ -131,8 +149,17 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
       );
       if (file == null) return;
 
-      setState(() => _isUpdatingProfile = true);
       final bytes = await file.readAsBytes();
+      if (bytes.length > 250 * 1024) {
+        _showSnack('Image is too large. Please choose a smaller photo.');
+        return;
+      }
+      if (!_isValidImageBytes(bytes)) {
+        _showSnack('Unsupported image format. Please choose a JPEG, PNG, or WebP image.');
+        return;
+      }
+
+      setState(() => _isUpdatingProfile = true);
       final dataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
 
       await Supabase.instance.client.auth.updateUser(
@@ -142,8 +169,8 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
         setState(() => _avatarUrl = dataUri);
         _showSnack('Profile picture updated!');
       }
-    } catch (e) {
-      _showSnack('Could not update photo: $e');
+    } catch (_) {
+      _showSnack('Could not update photo. Please try again.');
     } finally {
       if (mounted) setState(() => _isUpdatingProfile = false);
     }

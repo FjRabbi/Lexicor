@@ -379,10 +379,12 @@ class _PhrasebookScreenState extends State<PhrasebookScreen> {
                               scrollController: _captureScrollCtrl,
                               minLines: 1,
                               maxLines: 5,
+                              maxLength: 500,
                               keyboardType: TextInputType.multiline,
                               textInputAction: TextInputAction.newline,
                               decoration: const InputDecoration(
                                 hintText: 'Type a phrase, or tap the mic to speak in English...',
+                                counterText: '',
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 12,

@@ -163,11 +163,40 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  String _friendlyAuthError(Object error) {
+    final msg = error.toString().toLowerCase();
+    if (msg.contains('invalid login credentials')) {
+      return 'Invalid email or password.';
+    }
+    if (msg.contains('email not confirmed')) {
+      return 'Please verify your email address before signing in.';
+    }
+    if (msg.contains('user already registered') || msg.contains('already exists')) {
+      return 'An account with this email already exists.';
+    }
+    if (msg.contains('rate limit') || msg.contains('too many')) {
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+    if (msg.contains('network') || msg.contains('socket')) {
+      return 'Network error. Please check your internet connection.';
+    }
+    return 'Authentication failed. Please check your details and try again.';
+  }
+
   Future<void> _submitEmailAuth() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
-    if (email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Please enter both email and password.');
+    final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    if (!emailValid) {
+      setState(() => _error = 'Please enter a valid email address.');
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _error = 'Please enter your password.');
+      return;
+    }
+    if (_isSignUp && password.length < 8) {
+      setState(() => _error = 'Password must be at least 8 characters long.');
       return;
     }
 
@@ -192,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = _friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -216,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Google Sign-In failed: $e';
+          _error = _friendlyAuthError(e);
           _isLoading = false;
         });
       }
@@ -232,7 +261,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await Supabase.instance.client.auth.signInAnonymously();
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = _friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

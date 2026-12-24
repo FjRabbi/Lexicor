@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/language_info.dart';
 import 'audio_cache.dart';
 
@@ -54,9 +55,16 @@ class AudioService {
       if (token != _playbackToken) return;
 
       if (dataUri == null) {
+        final accessToken = Supabase.instance.client.auth.currentSession?.accessToken;
+        if (accessToken == null || accessToken.isEmpty) {
+          throw Exception('Not authenticated for TTS proxy');
+        }
         final url =
             '$_ttsProxyBase?tl=${Uri.encodeComponent(tl)}&q=${Uri.encodeComponent(clipped)}';
-        final response = await http.get(Uri.parse(url));
+        final response = await http.get(
+          Uri.parse(url),
+          headers: {'Authorization': 'Bearer $accessToken'},
+        );
         if (token != _playbackToken) return;
 
         if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
