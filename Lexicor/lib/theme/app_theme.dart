@@ -10,55 +10,68 @@ class AppTheme {
 
   static ThemeData light() {
     final base = ThemeData.light(useMaterial3: true);
-    const creamBackground = Color(0xFFF6F1E7);
-    const creamSurface = Color(0xFFFFFDF8);
-    const creamInput = Color(0xFFEFE9DD);
-    const creamContainerHighest = Color(0xFFE8E0D1);
+    const alabasterBg = Color(0xFFF7F7F5);
+    const pureCard = Color(0xFFFFFFFF);
+    const softMist = Color(0xFFF2F2EE);
+    const containerHighest = Color(0xFFECECE7);
+    const refinedBlue = Color(0xFF2563EB);
+    const hairlineBorder = Color(0xFFE4E4DF);
+    const subtleDivider = Color(0xFFEEEEEC);
+
     const scheme = ColorScheme.light(
-      primary: googleBlue,
+      primary: refinedBlue,
       onPrimary: Colors.white,
-      secondary: Color(0xFFE6EEF9),
-      onSecondary: googleBlue,
-      surface: creamSurface,
-      surfaceContainerHighest: creamContainerHighest,
-      onSurface: Color(0xFF2B2620),
-      onSurfaceVariant: Color(0xFF665E53),
-      outline: Color(0xFFDFD6C5),
-      outlineVariant: Color(0xFFEAE2D3),
-      error: googleRed,
+      secondary: Color(0xFFEFF4FF),
+      onSecondary: refinedBlue,
+      surface: pureCard,
+      surfaceContainerHighest: containerHighest,
+      onSurface: Color(0xFF18181B),
+      onSurfaceVariant: Color(0xFF64646B),
+      outline: hairlineBorder,
+      outlineVariant: subtleDivider,
+      error: Color(0xFFDC2626),
     );
 
     return base.copyWith(
       colorScheme: scheme,
-      scaffoldBackgroundColor: creamBackground,
+      scaffoldBackgroundColor: alabasterBg,
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: scheme.onSurface,
         displayColor: scheme.onSurface,
       ),
       cardTheme: CardThemeData(
-        color: creamSurface,
+        color: pureCard,
         elevation: 0,
+        shadowColor: const Color(0x14000000),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outline),
+          side: const BorderSide(color: hairlineBorder, width: 1),
         ),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(color: subtleDivider, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: creamInput,
+        fillColor: softMist,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outline),
+          borderSide: const BorderSide(color: hairlineBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outline),
+          borderSide: const BorderSide(color: hairlineBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: googleBlue, width: 1.5),
+          borderSide: const BorderSide(color: refinedBlue, width: 1.5),
         ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: const BorderSide(color: hairlineBorder),
+        ),
+        selectedColor: const Color(0xFFEFF4FF),
+        backgroundColor: pureCard,
       ),
     );
   }
