@@ -166,27 +166,43 @@ class SupabaseRepository {
     return addSentence(island.id, bi.targetText, bi.englishText, pronTag);
   }
 
-  Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
+  Future<({List<Sentence> queue, int totalSaved})> getPracticeQueue(
+    String targetLanguage, {
+    bool includeAll = false,
+  }) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
+    if (userId == null) return (queue: <Sentence>[], totalSaved: 0);
 
     await _syncUniversalLibrary(targetLanguage);
-    
+
     final targetIsland = await getOrCreateDefaultIsland(targetLanguage);
-    final data = await _client.from('sentences')
+    final data = await _client
+        .from('sentences')
         .select()
         .eq('island_id', targetIsland.id)
         .order('created_at', ascending: false);
-        
-    final now = DateTime.now();
+
     final sentences = (data as List<dynamic>).map((e) => Sentence.fromJson(e)).toList();
-    
-    // Filter sentences due for review
-    final dueSentences = sentences.where((s) => s.nextReviewDate == null || s.nextReviewDate!.isBefore(now)).toList();
-    
-    // Shuffle the queue for active recall variability
+
+    if (includeAll) {
+      final allShuffled = List<Sentence>.from(sentences)..shuffle();
+      return (queue: allShuffled, totalSaved: sentences.length);
+    }
+
+    // Any card scheduled for today (before tomorrow 00:00 local time) is due today
+    final now = DateTime.now();
+    final endOfToday = DateTime(now.year, now.month, now.day + 1);
+    final dueSentences = sentences
+        .where((s) => s.nextReviewDate == null || s.nextReviewDate!.toLocal().isBefore(endOfToday))
+        .toList();
+
     dueSentences.shuffle();
-    return dueSentences;
+    return (queue: dueSentences, totalSaved: sentences.length);
+  }
+
+  Future<List<Sentence>> getSentencesForReview(String targetLanguage) async {
+    final result = await getPracticeQueue(targetLanguage);
+    return result.queue;
   }
 
   /// Fast initial fetch of existing sentences in [targetLanguage] without waiting for sync.
@@ -213,23 +229,38 @@ class SupabaseRepository {
   }
 
   // Applies SM-2 Spaced Repetition Algorithm and logs daily progress
-  Future<void> logReview(String sentenceId, bool isEasy, int currentRepetitions, double currentEase, int currentInterval) async {
+  Future<void> logReview(
+    String sentenceId,
+    bool isEasy,
+    int currentRepetitions,
+    double currentEase,
+    int currentInterval, {
+    bool isExtraPractice = false,
+  }) async {
     await ensureUserRecordExists();
-    
+
     // 1. Update Daily Goal & Streak
     final user = _client.auth.currentUser;
     final profile = await _client.from('users').select().eq('id', user!.id).single();
-    
-    final lastStudy = profile['last_study_date'] != null ? DateTime.parse(profile['last_study_date']) : null;
+
+    final lastStudy = profile['last_study_date'] != null
+        ? DateTime.parse(profile['last_study_date']).toLocal()
+        : null;
     final today = DateTime.now();
-    bool isNewDay = lastStudy == null || lastStudy.year != today.year || lastStudy.month != today.month || lastStudy.day != today.day;
-    
+    bool isNewDay = lastStudy == null ||
+        lastStudy.year != today.year ||
+        lastStudy.month != today.month ||
+        lastStudy.day != today.day;
+
     int streak = profile['streak_count'] ?? 0;
     int reviewedToday = profile['cards_reviewed_today'] ?? 0;
-    
+
     if (isNewDay) {
       final yesterday = today.subtract(const Duration(days: 1));
-      if (lastStudy != null && lastStudy.year == yesterday.year && lastStudy.month == yesterday.month && lastStudy.day == yesterday.day) {
+      if (lastStudy != null &&
+          lastStudy.year == yesterday.year &&
+          lastStudy.month == yesterday.month &&
+          lastStudy.day == yesterday.day) {
         streak += 1;
       } else {
         streak = 1;
@@ -241,12 +272,18 @@ class SupabaseRepository {
 
     await _client.from('users').update({
       'streak_count': streak,
-      'last_study_date': today.toIso8601String(),
+      'last_study_date': today.toUtc().toIso8601String(),
       'cards_reviewed_today': reviewedToday,
     }).eq('id', user.id);
 
+    // In free practice mode, if the user got a non-due card right, keep its existing SRS schedule
+    // so early extra practice does not push intervals too far into the future.
+    if (isExtraPractice && isEasy) {
+      return;
+    }
+
     // 2. Calculate SM-2 for the Sentence
-    int quality = isEasy ? 5 : 2; // 5 = Perfect response, 2 = Incorrect response where correct was easy to recall
+    int quality = isEasy ? 5 : 2;
     int nextRepetitions = currentRepetitions;
     double nextEase = currentEase;
     int nextInterval = currentInterval;
@@ -257,18 +294,24 @@ class SupabaseRepository {
       } else if (currentRepetitions == 1) {
         nextInterval = 6;
       } else {
-        nextInterval = (currentInterval * currentEase).round();
+        nextInterval = (currentInterval * currentEase).round().clamp(1, 3650);
       }
       nextRepetitions++;
     } else {
+      // Keep failed cards due immediately so they stay in practice until mastered
       nextRepetitions = 0;
-      nextInterval = 1;
+      nextInterval = 0;
     }
 
     nextEase = currentEase + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
     if (nextEase < 1.3) nextEase = 1.3;
+    if (nextEase > 5.0) nextEase = 5.0;
 
-    final nextReviewDate = today.add(Duration(days: nextInterval));
+    // Schedule due cards at local midnight of the target day so they are ready all day
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    final nextReviewDate = nextInterval == 0
+        ? today.toUtc()
+        : startOfToday.add(Duration(days: nextInterval)).toUtc();
 
     await _client.from('sentences').update({
       'repetitions': nextRepetitions,

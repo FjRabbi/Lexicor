@@ -86,7 +86,7 @@ class UserProfile {
   /// Returns today's review count, or 0 if [lastStudyDate] was on a previous day.
   int get effectiveCardsReviewedToday {
     if (lastStudyDate == null) return 0;
-    final parsed = DateTime.tryParse(lastStudyDate!);
+    final parsed = DateTime.tryParse(lastStudyDate!)?.toLocal();
     if (parsed == null) return 0;
     final now = DateTime.now();
     final isToday = parsed.year == now.year &&

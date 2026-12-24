@@ -33,6 +33,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
   final FocusNode _focusNode = FocusNode();
 
   List<Sentence> _queue = [];
+  int _totalSavedCount = 0;
+  bool _isFreePractice = false;
   int _index = 0;
   int _reviewed = 0;
   int _gotIt = 0;
@@ -258,17 +260,22 @@ class _PracticeScreenState extends State<PracticeScreen> {
     _pronScore = null;
   }
 
-  Future<void> _loadQueue() async {
+  Future<void> _loadQueue({bool practiceAll = false}) async {
     final requestedLang = widget.currentLanguage;
     setState(() {
       _isLoading = true;
       _resetSpeechState();
     });
     try {
-      final list = await _repo.getSentencesForReview(requestedLang);
+      final result = await _repo.getPracticeQueue(
+        requestedLang,
+        includeAll: practiceAll,
+      );
       if (mounted && widget.currentLanguage == requestedLang) {
         setState(() {
-          _queue = list;
+          _queue = result.queue;
+          _totalSavedCount = result.totalSaved;
+          _isFreePractice = practiceAll;
           _index = 0;
           _reviewed = 0;
           _gotIt = 0;
@@ -293,7 +300,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
     // Advance immediately with the next card closed (prevents double-tap revealing it)
     setState(() {
       _reviewed++;
-      if (isEasy) _gotIt++;
+      if (isEasy) {
+        _gotIt++;
+      } else {
+        // Re-queue cards marked "Practice Again" later in this session so they are drilled again
+        final insertAt = (_index + 3).clamp(_index + 1, _queue.length);
+        _queue.insert(insertAt, card);
+      }
       _index++;
       _isFlipped = false;
       _resetSpeechState();
@@ -310,6 +323,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         card.repetitions,
         card.easeFactor,
         card.intervalDays,
+        isExtraPractice: _isFreePractice,
       );
       widget.onReviewLogged?.call();
     } catch (_) {
@@ -355,6 +369,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
     if (_queue.isEmpty || _index >= _queue.length) {
       final accuracy = _reviewed > 0 ? ((_gotIt / _reviewed) * 100).round() : 100;
+      final hasSaved = _totalSavedCount > 0;
+      final title = !hasSaved
+          ? 'No phrases yet'
+          : (_isFreePractice ? 'Session complete!' : 'Due cards complete!');
+      final subtitle = !hasSaved
+          ? 'Add phrases on the Dashboard to start practicing in ${langInfo.name}.'
+          : (_reviewed > 0
+              ? 'Reviewed $_reviewed phrases ($accuracy% Got It) in ${langInfo.name}. You have $_totalSavedCount saved phrases available for extra practice anytime.'
+              : 'No scheduled cards are due right now, but you have $_totalSavedCount saved phrases in ${langInfo.name} ready to practice.');
+
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -366,26 +390,44 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.check_circle_outline, size: 52, color: AppTheme.googleGreen),
+                    Icon(
+                      hasSaved ? Icons.check_circle_outline : Icons.library_books_outlined,
+                      size: 52,
+                      color: hasSaved ? AppTheme.googleGreen : cs.primary,
+                    ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'All caught up!',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                    Text(
+                      title,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _reviewed > 0
-                          ? 'Reviewed $_reviewed phrases ($accuracy% Got It) in ${langInfo.name}.'
-                          : 'No phrases are due for review in ${langInfo.name} right now.',
+                      subtitle,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
                     ),
                     const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _loadQueue,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Check Queue Again'),
-                    ),
+                    if (hasSaved) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => _loadQueue(practiceAll: true),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                          label: Text('Practice All $_totalSavedCount Phrases'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton.icon(
+                        onPressed: () => _loadQueue(practiceAll: false),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Check Due Queue'),
+                      ),
+                    ] else
+                      FilledButton.icon(
+                        onPressed: () => _loadQueue(practiceAll: false),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Refresh'),
+                      ),
                   ],
                 ),
               ),
@@ -421,6 +463,24 @@ class _PracticeScreenState extends State<PracticeScreen> {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
+                    if (_isFreePractice) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'Free Practice',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: cs.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                     const Spacer(),
                     Text('Pronunciation', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                     Switch(
