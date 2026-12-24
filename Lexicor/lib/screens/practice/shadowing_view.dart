@@ -29,10 +29,12 @@ class ShadowingView extends StatefulWidget {
 class _ShadowingViewState extends State<ShadowingView> {
   final SupabaseRepository _repo = SupabaseRepository();
   final AudioService _audio = AudioService();
+  final TextEditingController _searchController = TextEditingController();
 
   List<Sentence> _phrases = [];
   int _selectedIndex = 0;
   bool _isLoading = true;
+  String _searchQuery = '';
 
   // Shadowing controls
   int _targetRepeats = 3; // 0 means infinite loop
@@ -62,6 +64,8 @@ class _ShadowingViewState extends State<ShadowingView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentLanguage != widget.currentLanguage) {
       _stopShadowing();
+      _searchController.clear();
+      _searchQuery = '';
       _loadPhrases();
     }
     if (oldWidget.showPronunciation != widget.showPronunciation) {
@@ -73,6 +77,7 @@ class _ShadowingViewState extends State<ShadowingView> {
   void dispose() {
     _loopToken++;
     _countdownTimer?.cancel();
+    _searchController.dispose();
     _audio.stop();
     super.dispose();
   }
@@ -296,6 +301,18 @@ class _ShadowingViewState extends State<ShadowingView> {
             active.targetText,
             langInfo.code,
           );
+
+    final query = _searchQuery.trim().toLowerCase();
+    final filteredEntries = <({int index, Sentence phrase})>[];
+    for (int i = 0; i < _phrases.length; i++) {
+      final p = _phrases[i];
+      if (query.isEmpty ||
+          p.targetText.toLowerCase().contains(query) ||
+          p.englishText.toLowerCase().contains(query) ||
+          p.phonetics.toLowerCase().contains(query)) {
+        filteredEntries.add((index: i, phrase: p));
+      }
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -557,11 +574,13 @@ class _ShadowingViewState extends State<ShadowingView> {
               ),
               const SizedBox(height: 20),
 
-              // Phrase Picker List
+              // Phrase Picker Header & Search
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 10),
                 child: Text(
-                  'Choose a phrase (${_phrases.length})',
+                  query.isEmpty
+                      ? 'Choose a phrase (${_phrases.length})'
+                      : 'Choose a phrase (${filteredEntries.length} of ${_phrases.length})',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -569,83 +588,153 @@ class _ShadowingViewState extends State<ShadowingView> {
                   ),
                 ),
               ),
+              TextField(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _searchQuery = v),
+                decoration: InputDecoration(
+                  hintText: 'Search by English, ${langInfo.name}, or pronunciation...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(Icons.close, size: 18),
+                        )
+                      : null,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Card(
                 clipBehavior: Clip.antiAlias,
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _phrases.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: cs.outlineVariant),
-                  itemBuilder: (context, idx) {
-                    final item = _phrases[idx];
-                    final isSelected = idx == _selectedIndex;
-                    final itemPron = item.phonetics.isNotEmpty
-                        ? item.phonetics
-                        : TranslationService.buildEnglishPronunciation(
-                            item.targetText,
-                            langInfo.code,
-                          );
-                    return ListTile(
-                      selected: isSelected,
-                      selectedTileColor: cs.primary.withValues(alpha: 0.08),
-                      onTap: () => _selectPhrase(idx, restartIfRunning: true),
-                      leading: CircleAvatar(
-                        radius: 16,
-                        backgroundColor:
-                            isSelected ? cs.primary : cs.surfaceContainerHighest,
-                        foregroundColor:
-                            isSelected ? cs.onPrimary : cs.onSurfaceVariant,
-                        child: Text(
-                          '${idx + 1}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        item.targetText,
-                        textDirection: langInfo.isRtl
-                            ? TextDirection.rtl
-                            : TextDirection.ltr,
-                        style: TextStyle(
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_showPronHint && itemPron.isNotEmpty)
-                            Text(
-                              itemPron,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: cs.primary,
-                              ),
-                            ),
-                          Text(
-                            item.englishText,
-                            style: TextStyle(
-                              fontSize: 12,
+                child: filteredEntries.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 32,
                               color: cs.onSurfaceVariant,
                             ),
-                          ),
-                        ],
-                      ),
-                      trailing: isSelected && _isRunning
-                          ? Icon(Icons.graphic_eq, color: cs.primary, size: 20)
-                          : Icon(
-                              Icons.play_arrow_rounded,
-                              color: isSelected
-                                  ? cs.primary
-                                  : cs.onSurfaceVariant,
+                            const SizedBox(height: 8),
+                            Text(
+                              'No phrases match "$_searchQuery".',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
-                    );
-                  },
-                ),
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              child: const Text('Clear search'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: filteredEntries.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: cs.outlineVariant),
+                        itemBuilder: (context, listIdx) {
+                          final entry = filteredEntries[listIdx];
+                          final originalIdx = entry.index;
+                          final item = entry.phrase;
+                          final isSelected = originalIdx == _selectedIndex;
+                          final itemPron = item.phonetics.isNotEmpty
+                              ? item.phonetics
+                              : TranslationService.buildEnglishPronunciation(
+                                  item.targetText,
+                                  langInfo.code,
+                                );
+                          return ListTile(
+                            selected: isSelected,
+                            selectedTileColor:
+                                cs.primary.withValues(alpha: 0.08),
+                            onTap: () => _selectPhrase(
+                              originalIdx,
+                              restartIfRunning: true,
+                            ),
+                            leading: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: isSelected
+                                  ? cs.primary
+                                  : cs.surfaceContainerHighest,
+                              foregroundColor: isSelected
+                                  ? cs.onPrimary
+                                  : cs.onSurfaceVariant,
+                              child: Text(
+                                '${originalIdx + 1}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              item.targetText,
+                              textDirection: langInfo.isRtl
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              style: TextStyle(
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (_showPronHint && itemPron.isNotEmpty)
+                                  Text(
+                                    itemPron,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.primary,
+                                    ),
+                                  ),
+                                Text(
+                                  item.englishText,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            trailing: isSelected && _isRunning
+                                ? Icon(
+                                    Icons.graphic_eq,
+                                    color: cs.primary,
+                                    size: 20,
+                                  )
+                                : Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: isSelected
+                                        ? cs.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
