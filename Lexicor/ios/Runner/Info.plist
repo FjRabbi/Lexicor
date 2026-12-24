@@ -24,6 +24,23 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>io.supabase.lexicor</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lexicor uses your microphone for voice phrase entry and pronunciation practice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lexicor uses speech recognition to transcribe your voice and score pronunciation.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lexicor accesses your photo library when you choose a profile picture.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

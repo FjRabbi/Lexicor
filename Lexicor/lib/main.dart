@@ -236,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final redirectTo = kIsWeb
           ? '${Uri.base.origin}${Uri.base.path}'
-          : null;
+          : 'io.supabase.lexicor://login-callback/';
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectTo,
@@ -409,8 +409,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 10),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         TextButton(
                           onPressed: _isLoading

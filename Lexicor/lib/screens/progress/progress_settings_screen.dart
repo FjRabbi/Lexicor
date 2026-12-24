@@ -36,6 +36,7 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
   UserProfile? _profile;
   String _displayName = '';
   String _avatarUrl = '';
+  bool _avatarLoadFailed = false;
   int _cachedAudioCount = 0;
   bool _isLoading = true;
   bool _isUpdatingProfile = false;
@@ -67,6 +68,7 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
           _profile = p;
           _displayName = metaName.isNotEmpty ? metaName : p.displayName;
           _avatarUrl = metaAvatar;
+          _avatarLoadFailed = false;
           _cachedAudioCount = cachedCount;
           _isLoading = false;
         });
@@ -114,8 +116,8 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
         setState(() => _displayName = saved);
         _showSnack('Profile name updated!');
       }
-    } catch (e) {
-      _showSnack('Could not update name: $e');
+    } catch (_) {
+      _showSnack('Could not update name. Please try again.');
     } finally {
       if (mounted) setState(() => _isUpdatingProfile = false);
     }
@@ -166,7 +168,10 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
         UserAttributes(data: {'avatar_url': dataUri}),
       );
       if (mounted) {
-        setState(() => _avatarUrl = dataUri);
+        setState(() {
+          _avatarUrl = dataUri;
+          _avatarLoadFailed = false;
+        });
         _showSnack('Profile picture updated!');
       }
     } catch (_) {
@@ -205,7 +210,7 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
         return null;
       }
     }
-    if (_avatarUrl.startsWith('http://') || _avatarUrl.startsWith('https://')) {
+    if (_avatarUrl.startsWith('https://')) {
       return NetworkImage(_avatarUrl);
     }
     return null;
@@ -251,8 +256,15 @@ class _ProgressSettingsScreenState extends State<ProgressSettingsScreen> {
                           child: CircleAvatar(
                             radius: 36,
                             backgroundColor: cs.primary,
-                            backgroundImage: avatarImage,
-                            child: avatarImage == null
+                            backgroundImage: _avatarLoadFailed ? null : avatarImage,
+                            onBackgroundImageError: (avatarImage != null && !_avatarLoadFailed)
+                                ? (_, _) {
+                                    if (mounted) {
+                                      setState(() => _avatarLoadFailed = true);
+                                    }
+                                  }
+                                : null,
+                            child: (avatarImage == null || _avatarLoadFailed)
                                 ? Text(
                                     initial,
                                     style: TextStyle(

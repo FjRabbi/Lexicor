@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
@@ -87,7 +88,20 @@ class AudioService {
 
       final player = AudioPlayer();
       _audioPlayer = player;
-      final loadedDuration = await player.setUrl(dataUri);
+      Duration? loadedDuration;
+      if (kIsWeb) {
+        loadedDuration = await player.setUrl(dataUri);
+      } else {
+        final comma = dataUri.indexOf(',');
+        final bytes = comma != -1
+            ? base64Decode(dataUri.substring(comma + 1))
+            : Uint8List(0);
+        if (bytes.isEmpty) {
+          throw Exception('Empty audio bytes');
+        }
+        // ignore: experimental_member_use
+        loadedDuration = await player.setAudioSource(_BytesAudioSource(bytes));
+      }
       if (token != _playbackToken) {
         await player.dispose();
         return null;
@@ -180,5 +194,26 @@ class AudioService {
   Future<void> stop() async {
     _playbackToken++;
     await _stopInternal();
+  }
+}
+
+// ignore: experimental_member_use
+class _BytesAudioSource extends StreamAudioSource {
+  final Uint8List _bytes;
+  _BytesAudioSource(this._bytes);
+
+  @override
+  // ignore: experimental_member_use
+  Future<StreamAudioResponse> request([int? start, int? end]) async {
+    final s = start ?? 0;
+    final e = end ?? _bytes.length;
+    // ignore: experimental_member_use
+    return StreamAudioResponse(
+      sourceLength: _bytes.length,
+      contentLength: e - s,
+      offset: s,
+      stream: Stream.value(_bytes.sublist(s, e)),
+      contentType: 'audio/mpeg',
+    );
   }
 }
