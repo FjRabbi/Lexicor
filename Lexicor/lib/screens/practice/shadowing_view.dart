@@ -104,20 +104,22 @@ class _ShadowingViewState extends State<ShadowingView> {
   }
 
   Duration _computePauseDuration(Duration? clipDuration) {
+    final ms = clipDuration?.inMilliseconds ?? 2000;
     switch (_pauseMode) {
       case _PauseMode.short:
         return const Duration(milliseconds: 1500);
-      case _PauseMode.long:
-        return const Duration(milliseconds: 3500);
       case _PauseMode.auto:
-        final ms = clipDuration?.inMilliseconds ?? 2000;
-        return Duration(milliseconds: (ms + 500).clamp(1500, 6500));
+        return Duration(milliseconds: (ms + 800).clamp(1500, 15000));
+      case _PauseMode.long:
+        return Duration(
+          milliseconds: ((ms * 1.3).round() + 1500).clamp(3500, 20000),
+        );
     }
   }
 
   Future<void> _runPauseCountdown(Duration duration, int token) async {
     _countdownTimer?.cancel();
-    final totalMs = duration.inMilliseconds.clamp(500, 10000);
+    final totalMs = duration.inMilliseconds.clamp(500, 20000);
     final startedAt = DateTime.now();
     final completer = Completer<void>();
 
