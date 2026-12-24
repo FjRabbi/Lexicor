@@ -42,6 +42,13 @@ const rateBuckets = new Map<string, number[]>();
 
 function isRateLimited(userId: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > 5000) {
+    for (const [k, times] of rateBuckets.entries()) {
+      if (times.every((t) => now - t >= RATE_LIMIT_WINDOW_MS)) {
+        rateBuckets.delete(k);
+      }
+    }
+  }
   const recent = (rateBuckets.get(userId) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
   if (recent.length >= RATE_LIMIT_MAX) {
     rateBuckets.set(userId, recent);
@@ -105,7 +112,15 @@ serve(async (req) => {
       );
     }
 
-    // 3. Validate & sanitize payload
+    // 3. Enforce body size cap & validate payload
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (contentLength > 4096) {
+      return new Response(
+        JSON.stringify({ error: "Payload too large." }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const body = await req.json();
     const rawInput = typeof body?.text === "string" ? body.text.trim() : "";
     const langKey = typeof body?.targetLang === "string" ? body.targetLang.trim().toLowerCase() : "";
@@ -156,11 +171,14 @@ Given <user_text> and target language (${langName}):
       : `Input text (English or ${langName}):\n<user_text>${sanitizedText}</user_text>`;
 
     const geminiEndpoint =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiApiKey}`;
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
     const geminiResponse = await fetch(geminiEndpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": geminiApiKey,
+      },
       body: JSON.stringify({
         contents: [
           {

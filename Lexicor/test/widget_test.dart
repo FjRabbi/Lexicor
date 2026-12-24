@@ -8,6 +8,7 @@ import 'package:lexicor/models/models.dart';
 import 'package:lexicor/services/audio_cache.dart';
 import 'package:lexicor/services/pronunciation_scorer.dart';
 import 'package:lexicor/services/translation_service.dart';
+import 'package:lexicor/theme/app_theme.dart';
 
 void main() {
   testWidgets('LexicorApp instantiates cleanly', (WidgetTester tester) async {
@@ -152,5 +153,14 @@ void main() {
       TranslationService.buildEnglishPronunciation('Bonjour', 'fr'),
       isNotEmpty,
     );
+  });
+
+  test('AppTheme light and dark palettes build cleanly with cohesive surfaces', () {
+    final light = AppTheme.light();
+    final dark = AppTheme.dark();
+    expect(light.brightness, equals(Brightness.light));
+    expect(dark.brightness, equals(Brightness.dark));
+    expect(light.scaffoldBackgroundColor, isNot(equals(light.colorScheme.surface)));
+    expect(dark.scaffoldBackgroundColor, isNot(equals(dark.colorScheme.surface)));
   });
 }
